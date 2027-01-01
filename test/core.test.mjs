@@ -62,3 +62,19 @@ test('card ranking: shared results tie, few games count for less, basics are lef
 test('colour combinations use the names players know', () => {
   assert.deepEqual([['R', 'W', 'B'], ['W', 'R'], ['U'], [], ['G', 'R', 'B', 'U', 'W'], ['W', 'U', 'B', 'R']].map(C.colourName), ['Mardu', 'Boros', 'Mono-blue', 'No colours', 'Five-colour', 'White-blue-black-red']);
 });
+test('progress: rolling win rate in date order, trophies and average wins', () => {
+  const d = (date, wins, losses, more) => C.clean({ date, wins, losses, format: 'Quick Draft', finished: wins === 7 || losses === 3, created: 1, ...more });
+  const p = C.progress([d('2027-01-03', 7, 1), d('2027-01-01', 0, 3), d('2027-01-02', 3, 3), d('2027-01-04', 2, 1), d('2027-01-05', 0, 0), d('2027-01-06', 3, 0, { format: 'Traditional Draft', finished: true }), d('2027-01-07', 6, 3)]);
+  assert.deepEqual(p.points.map(x => [x.draft.wins, x.wins, x.losses, x.drafts]), [[0, 0, 3, 1], [3, 3, 6, 2], [7, 10, 7, 3], [2, 12, 8, 4], [3, 15, 8, 5], [6, 21, 8, 5]]);
+  assert.deepEqual([p.runs, p.trophies, p.average], [4, 1, 4]); assert.equal(C.progress([]).average, null);
+});
+test('a later screenshot finds the draft it belongs to, and only that one', () => {
+  const deck = n => ['A', 'B', 'C', 'D', 'E'].map(x => ({ n: 1, name: n + x })).concat([{ n: 9, name: 'Plains' }]), ev = (wins, losses, set = 'S') => ({ set, format: 'Quick Draft', wins, losses });
+  const d = (id, wins, losses, more) => C.clean({ id, wins, losses, set: 'S', format: 'Quick Draft', deck: deck('x'), ...more }), ids = (...a) => C.matches(...a).map(x => x.id);
+  const mine = d('mine', 4, 1);
+  assert.deepEqual(ids([mine], ev(6, 2), []), ['mine']); assert.deepEqual(ids([mine], ev(6, 2), deck('x')), ['mine']);
+  assert.deepEqual(ids([mine], ev(3, 1), []), [], 'wins cannot go down'); assert.deepEqual(ids([mine], ev(6, 2, 'T'), []), [], 'another set'); assert.deepEqual(ids([mine], ev(6, 2), deck('y')), [], 'another deck');
+  assert.deepEqual(ids([mine], null, deck('x')), ['mine']); assert.deepEqual(ids([mine], null, [{ n: 17, name: 'Plains' }]), [], 'basic lands alone say nothing');
+  const done = d('done', 7, 2, { finished: true }); assert.deepEqual(ids([done], ev(7, 2), deck('x')), ['done'], 'the same screenshots twice'); assert.deepEqual(ids([done], ev(7, 2), []), []);
+  assert.deepEqual(ids([d('old', 0, 0, { deck: [], created: 1 }), d('new', 1, 0, { deck: [], created: 2 })], ev(2, 1), []), ['new', 'old']);
+});

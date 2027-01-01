@@ -78,7 +78,7 @@
     if (!mine.includes(setIs)) setIs = '';
     $('setPick').replaceChildren(el('option', { value: '', textContent: 'All sets' }), ...mine.map(s => el('option', { value: s, textContent: s }))); $('setPick').value = setIs;
     const ds = setIs ? drafts.filter(d => d.set === setIs) : drafts;
-    $('why').hidden = $('more').hidden = true;
+    $('why').hidden = $('more').hidden = true; progress(ds);
     if (by !== 'cards') {
       $('bars').replaceChildren(...C.groups(ds, by).map(g => {
         const i = el('i'); i.style.setProperty('--w', (g.rate || 0) + '%');
@@ -94,6 +94,40 @@
     $('bars').replaceChildren(...(allCards ? cards : cards.slice(0, 10)).map(c => el('div', { className: 'card' }, el('span', { className: 'n', textContent: c.rank }), el('span', { textContent: c.name }), el('span', { className: 'r', textContent: c.rate + '%' }), el('small', { textContent: `${c.wins}–${c.losses} in ${many(c.drafts, 'draft')}` }))));
     $('more').hidden = cards.length <= 10; $('more').textContent = allCards ? 'Show the top 10' : `Show all ${cards.length} cards`;
   }
+  // ---- progress
+  const NS = (tag, at, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in at) e.setAttribute(k, at[k]); if (text != null) e.textContent = text; return e; };
+  let trend = [], mark = null;
+  function progress(ds) {
+    const p = C.progress(ds), all = C.summary(ds), pts = trend = p.points, last = pts[pts.length - 1];
+    $('prog').hidden = pts.length < 2; if (pts.length < 2) return;
+    const tile = (name, value) => el('div', {}, el('dt', { textContent: name }), el('dd', { textContent: value }));
+    $('tiles').replaceChildren(tile(`Last ${last.drafts} drafts`, Math.round(last.rate) + '%'), ...(p.runs ? [tile('7-win runs', `${p.trophies} of ${p.runs}`), tile('Average wins', p.average.toFixed(1))] : []));
+    $('trend').hidden = pts.length < 3; $('tip').textContent = ''; mark = null; if (pts.length < 3) return;
+    $('trendCap').textContent = `Win rate over five drafts at a time. The dotted line is your overall ${all.rate}%.`;
+    draw();
+  }
+  const at = { l: 44, r: 46, t: 14, b: 26, h: 170 };
+  const px = (i, w) => at.l + (w - at.l - at.r) * i / (trend.length - 1), py = v => at.t + (at.h - at.t - at.b) * (1 - v / 100);
+  function draw() {
+    const w = $('plot').clientWidth; if (!w || trend.length < 3) return;
+    const all = C.summary(trend.map(p => p.draft)), last = trend[trend.length - 1], mean = 100 * all.wins / (all.wins + all.losses), x = i => px(i, w);
+    const g = NS('svg', { viewBox: `0 0 ${w} ${at.h}`, role: 'img', 'aria-label': `Win rate across ${trend.length} drafts, now ${Math.round(last.rate)}%, overall ${all.rate}%` });
+    for (const v of [0, 50, 100]) g.append(NS('line', { class: 'grid', x1: at.l, x2: w - at.r, y1: py(v), y2: py(v) }), NS('text', { x: at.l - 7, y: py(v) + 4, 'text-anchor': 'end' }, v + '%'));
+    g.append(NS('line', { class: 'mean', x1: at.l, x2: w - at.r, y1: py(mean), y2: py(mean) }), NS('path', { class: 'line', d: trend.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${py(p.rate).toFixed(1)}`).join('') }));
+    if (mark != null) g.append(NS('line', { class: 'cross', x1: x(mark), x2: x(mark), y1: at.t, y2: at.h - at.b }), NS('circle', { class: 'dot', r: 6, cx: x(mark), cy: py(trend[mark].rate) }));
+    g.append(NS('circle', { class: 'dot', r: 5, cx: x(trend.length - 1), cy: py(last.rate) }), NS('text', { class: 'end', x: w - at.r + 9, y: py(last.rate) + 5 }, Math.round(last.rate) + '%'));
+    const short = s => day(s).replace(/,? \d{4}$/, '');
+    g.append(NS('text', { x: at.l, y: at.h - 5 }, short(trend[0].draft.date)), NS('text', { x: w - at.r, y: at.h - 5, 'text-anchor': 'end' }, short(last.draft.date)));
+    $('plot').replaceChildren(g);
+  }
+  function point(i) {
+    mark = Math.max(0, Math.min(trend.length - 1, i)); const p = trend[mark], d = p.draft; draw();
+    $('tip').textContent = `${day(d.date)}: ${C.colourName(d.colours)} went ${d.wins}–${d.losses}. ${Math.round(p.rate)}% over ${many(p.drafts, 'draft')}.`;
+  }
+  const near = e => { const b = $('plot').getBoundingClientRect(); if (trend.length > 2) point(Math.round((e.clientX - b.left - at.l) / (b.width - at.l - at.r) * (trend.length - 1))); };
+  $('plot').onpointerdown = near; $('plot').onpointermove = e => { if (e.pointerType === 'mouse' || e.buttons) near(e); };
+  $('plot').onkeydown = e => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (k && trend.length > 2) { e.preventDefault(); point(mark == null ? trend.length - 1 : mark + k); } };
+  new ResizeObserver(draw).observe($('plot'));
   $('setPick').onchange = () => { setIs = $('setPick').value; allCards = false; stats(); };
   $('more').onclick = () => { allCards = !allCards; stats(); };
   function list() {
@@ -125,6 +159,7 @@
   F('deck').oninput = size; F('wins').oninput = F('losses').oninput = F('format').onchange = over;
   document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { const [k, n] = b.dataset.step.split(','); F(k).value = Math.min(99, Math.max(0, (+F(k).value || 0) + +n)); over(); });
   function form(d) {
+    $('which').hidden = true;
     editing = d || null; $('formTitle').textContent = d ? 'Edit draft' : 'Add a draft';
     fill(d ? { ...d, deckText: C.deckText(d.deck) } : { set: '', format: 'Quick Draft', date: C.today(), wins: 0, losses: 0, notes: '', finished: false, colours: [], deckText: '' });
     show('read'); $('pick').value = ''; $('home').hidden = true; $('edit').hidden = false; $('toast').hidden = true; scrollTo(0, 0);
@@ -142,10 +177,11 @@
 
   // ---- screenshots
   const WHY = { portrait: 'Those do not look like full, sideways Arena screenshots. Please use uncropped ones.', not_granted: 'Claude was not allowed to read screenshots, so please fill in the form by hand.', rate_limited: 'Claude is busy or you have reached a usage limit. Try again later, or fill in the form by hand.', image_rejected: 'That image could not be opened. Please choose a PNG or JPEG screenshot.' };
-  $('pick').onchange = async () => {
-    const files = [...$('pick').files]; $('pick').value = ''; if (!files.length) return;
+  $('pick').onchange = () => { const files = [...$('pick').files]; $('pick').value = ''; read(files); };
+  async function read(files) {
+    if (!files.length) return; $('which').hidden = true;
     reading?.abort(); const ctl = reading = new AbortController(), live = () => reading === ctl;
-    $('pickText').textContent = 'Reading…'; $('pick').disabled = true;
+    $('pickText').textContent = 'Reading…'; $('pick').disabled = $('paste').disabled = true;
     try {
       const ctx = { step: t => live() && show('read', t + '…'), names, sets, sample, signal: ctl.signal };
       if (!inClaude) { ctx.step('Getting card names'); await cardNames; ctx.names = names; ctx.sets = sets; }
@@ -154,11 +190,38 @@
       const got = [], v = {};
       if (r.event) { Object.assign(v, { format: r.event.format, wins: r.event.wins, losses: r.event.losses, finished: C.isOver(r.event.format, r.event.wins, r.event.losses) }); if (r.event.set) v.set = r.event.set; if (r.event.colours?.length) v.colours = r.event.colours; got.push('the record'); }
       if (r.deck.length) { v.deckText = C.deckText(r.deck); if (!v.colours) v.colours = C.coloursOf(r.deck); got.push(`${C.deckSize(r.deck)} cards`); }
-      fill(v);
+      fill(v); if (!editing && got.length) ask(r);
       show('read', got.length ? `Read ${got.join(' and ')}. Check it below, then save.` : 'Nothing could be read from that. Use a full screenshot of the deck or event page, or fill in the form by hand.');
     } catch (e) { if (live()) show('read', WHY[e && e.code] || 'Reading did not work this time. Try again, or fill in the form by hand.'); }
-    finally { if (live()) reading = null; $('pick').disabled = false; $('pickText').textContent = 'Choose screenshots'; }
+    finally { if (live()) reading = null; $('pick').disabled = $('paste').disabled = false; $('pickText').textContent = 'Choose screenshots'; }
+  }
+  // A later screenshot of a draft already in the log: offer to update that one, so it is not counted twice.
+  function ask(r) {
+    const found = C.matches(drafts, r.event, r.deck); if (!found.length) return;
+    const name = d => `${C.colourName(d.colours)} ${d.wins}–${d.losses}, ${day(d.date)}`;
+    $('which').replaceChildren(el('p', { textContent: found.length > 1 ? 'You have drafts like this already. Is it one of these?' : 'You have a draft like this already. Is it the same one?' }),
+      ...found.map(d => el('button', { type: 'button', textContent: 'Update ' + name(d), onclick: () => merge(d, r) })),
+      el('button', { type: 'button', textContent: 'No, it is a new draft', onclick: () => { $('which').hidden = true; } }));
+    $('which').hidden = false;
+  }
+  function merge(d, r) {
+    const notes = F('notes').value.trim(); form(d);
+    const v = {}; if (notes && !d.notes) v.notes = notes;
+    if (r.event) Object.assign(v, { wins: r.event.wins, losses: r.event.losses, finished: C.isOver(d.format, r.event.wins, r.event.losses) });
+    if (r.deck.length && C.deckSize(r.deck) >= C.deckSize(d.deck)) { v.deckText = C.deckText(r.deck); if (!d.colours.length) v.colours = C.coloursOf(r.deck); }
+    fill(v);
+    show('read', `Updating your ${C.colourName(d.colours)} draft from ${day(d.date)}${r.event ? `: ${d.wins}–${d.losses} becomes ${r.event.wins}–${r.event.losses}` : ''}. Check it, then save.`);
+  }
+  // iPhones do not let web apps into the share menu, but they can read a copied picture after a tap.
+  const images = l => [...l].filter(f => f.type.startsWith('image/'));
+  $('paste').hidden = !(navigator.clipboard && navigator.clipboard.read) || inClaude;
+  $('paste').onclick = async () => {
+    let files = [];
+    try { for (const c of await navigator.clipboard.read()) { const t = c.types.find(t => t.startsWith('image/')); if (t) files.push(await c.getType(t)); } }
+    catch { return show('read', 'Nothing was pasted. Copy a screenshot, tap this button again, then tap Paste if your phone asks.'); }
+    if (files.length) read(files); else show('read', 'There is no picture to paste. Copy a screenshot first.');
   };
+  addEventListener('paste', e => { const files = images(e.clipboardData?.files || []); if (!files.length || $('edit').hidden || $('pick').disabled) return; e.preventDefault(); read(files); });
 
   // Real card and set names fix small misreadings. Without them (offline) the raw reading is used.
   async function cached(key, url, pick) {

@@ -122,6 +122,39 @@
     return list;
   }
 
+  // How a player is doing over time. Each point is the win rate across that draft and up to four before it.
+  const SPAN = 5;
+  function progress(drafts) {
+    const played = drafts.filter(d => d.wins + d.losses).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.created - b.created);
+    const points = played.map((d, i) => { const s = summary(played.slice(Math.max(0, i - SPAN + 1), i + 1)); return { draft: d, rate: 100 * s.wins / (s.wins + s.losses), wins: s.wins, losses: s.losses, drafts: s.drafts }; });
+    // Only finished seven-win events can be compared for trophies and average wins.
+    const runs = drafts.filter(d => ENDS[d.format] && (d.finished || isOver(d.format, d.wins, d.losses)));
+    const trophies = runs.filter(d => d.wins >= ENDS[d.format][0]).length;
+    return { points, runs: runs.length, trophies, average: runs.length ? runs.reduce((a, d) => a + d.wins, 0) / runs.length : null };
+  }
+
+  // Which saved drafts could a new screenshot belong to? Same event, a record that can only have gone up, and much the same deck.
+  const spells = deck => new Set((deck || []).filter(c => !BASICS[c.name]).map(c => norm(c.name)));
+  function alike(a, b) {
+    const x = spells(a), y = spells(b); if (!x.size || !y.size) return null;
+    let n = 0; for (const k of x) if (y.has(k)) n++;
+    return n / Math.min(x.size, y.size);
+  }
+  function matches(drafts, event, deck) {
+    const out = [];
+    for (const d of drafts) {
+      const same = alike(d.deck, deck);
+      if (same != null && same < .6) continue;
+      if (event) {
+        if (norm(d.set) !== norm(event.set || '') || d.format !== event.format || event.wins < d.wins || event.losses < d.losses) continue;
+        const repeat = event.wins === d.wins && event.losses === d.losses;
+        if (d.finished && !(repeat && same != null && same >= .8)) continue; // a finished draft only matches itself
+      } else if (same == null || (d.finished && same < .9)) continue;
+      out.push({ draft: d, same });
+    }
+    return out.sort((a, b) => (b.same ?? 0) - (a.same ?? 0) || b.draft.created - a.draft.created).slice(0, 3).map(x => x.draft);
+  }
+
   const int = (v, max) => Math.min(max, Math.max(0, Math.round(Number(v)) || 0));
   // Makes anything read from storage, a backup or a model safe to show and count.
   function clean(d) {
@@ -155,5 +188,5 @@
       ...drafts.map(d => [d.date, d.set, d.format, d.colours.join(''), d.wins, d.losses, d.finished ? 'yes' : 'no', d.deck.map(c => `${c.n} ${c.name}`).join('; '), d.notes])]
       .map(r => r.map(q).join(',')).join('\n');
   }
-  root.Core = { COLOURS, FORMATS, SETS, ENDS, colourName, sortColours, isOver, distance, nearest, parseEvent, parseDeck, deckText, deckSize, mergeDecks, coloursOf, rate, summary, groups, cardRanks, clean, mergeLogs, sameLog, today, csv };
+  root.Core = { COLOURS, FORMATS, SETS, ENDS, colourName, sortColours, isOver, distance, nearest, parseEvent, parseDeck, deckText, deckSize, mergeDecks, coloursOf, rate, summary, groups, cardRanks, progress, alike, matches, clean, mergeLogs, sameLog, today, csv };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

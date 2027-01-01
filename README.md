@@ -17,6 +17,9 @@ Take screenshots with the phone sideways and don't crop them. Always check the f
 ## What it does
 
 - Reads the set, format, wins, losses, card names and card counts from screenshots.
+- Spots when a screenshot belongs to a draft you already saved, and offers to update that draft.
+- Shows your progress: win rate over your last five drafts, a chart of how it has moved, 7-win runs and average wins.
+- Takes screenshots from your photos or pasted from the clipboard. iPhones don't let web apps appear in the share menu.
 - Shows your win rate for each colour, colour combination, set and format, for one set or all of them.
 - Ranks the cards in your decks by how those decks did. It can't see games, so it doesn't know whether you drew a card. Cards with few games are pulled towards your average.
 - Lets you add wins and losses to a draft in progress.
