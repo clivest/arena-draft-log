@@ -14,13 +14,19 @@
   }
 
   // ---- storage: this browser on a normal page, the artifact's database inside Claude
-  const KEY = 'arena-draft-log-v1';
+  const KEY = 'arena-draft-log-v1', GONE = KEY + '-deleted';
   function localStore(onChange) {
-    const load = () => JSON.parse(localStorage.getItem(KEY) || '[]').map(C.clean);
-    const write = list => { localStorage.setItem(KEY, JSON.stringify(list)); onChange(list); };
-    addEventListener('storage', e => { if (e.key === KEY) onChange(load()); });
-    onChange(load());
-    return { put: async d => write([...load().filter(x => x.id !== d.id), d]), remove: async id => write(load().filter(x => x.id !== id)) };
+    const get = (k, none) => JSON.parse(localStorage.getItem(k) || none);
+    const log = () => ({ drafts: get(KEY, '[]').map(C.clean), deleted: get(GONE, '{}') });
+    const write = l => { localStorage.setItem(KEY, JSON.stringify(l.drafts)); localStorage.setItem(GONE, JSON.stringify(l.deleted)); onChange(l.drafts); };
+    addEventListener('storage', e => { if (e.key === KEY) onChange(log().drafts); });
+    // An early version saved drafts without an id. Saving once here gives them one that lasts.
+    if (get(KEY, '[]').some(d => !d || !d.id)) write(log()); else onChange(log().drafts);
+    return {
+      log, write,
+      put: async d => { const l = log(), old = l.drafts.find(x => x.id === d.id), t = Math.max(Date.now(), (l.deleted[d.id] || 0) + 1, (old ? old.updated : 0) + 1); delete l.deleted[d.id]; write({ drafts: [...l.drafts.filter(x => x.id !== d.id), { ...d, updated: t }], deleted: l.deleted }); changed(); },
+      remove: async id => { const l = log(), old = l.drafts.find(x => x.id === id); l.deleted[id] = Math.max(Date.now(), old ? old.updated : 0); write({ drafts: l.drafts.filter(x => x.id !== id), deleted: l.deleted }); changed(); },
+    };
   }
   async function claudeStore(onChange) {
     const db = await window.claude.use('db'); if (!db) return null;
@@ -159,6 +165,53 @@
     catch { toast('That file is not a draft log backup.'); }
   };
 
+  // ---- Google Drive: drafts are always saved here first, then synced when Google allows it
+  const DK = 'adl-drive', useDrive = !inClaude && Drive.ready;
+  let link = null, syncing = null, note = '';
+  const TROUBLE = {
+    signin: '', offline: 'Google Drive could not be reached. Your drafts are still saved on this phone.', google: 'Google Drive had a problem. Your drafts are still saved on this phone. Try again later.',
+    refused: 'Google Drive refused the change. Check that your Drive is not full, and that the Google Drive API is turned on.',
+    badfile: 'The draft log file in your Drive could not be read, so it was left alone. In Google Drive, restore an earlier version of it, or move it to the bin to start a new one.',
+    declined: 'Google Drive was not connected.', noscope: 'To save to Drive, leave the Google Drive box ticked on the Google page.', mismatch: 'That sign-in had expired. Please try again.',
+    elsewhere: 'Google sent you back to a different browser from the one you started in. Open the draft log in Safari and connect from there.',
+  };
+  function setLink(x) { link = x; if (x) localStorage.setItem(DK, JSON.stringify(x)); else localStorage.removeItem(DK); drawDrive(); }
+  function drawDrive() {
+    if (!useDrive) return; $('drive').hidden = false;
+    const live = !!Drive.token(), when = link?.at ? new Date(link.at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    $('driveText').textContent = !link ? 'Keep your log in your own Google Drive, so it is there when you change phones.'
+      : syncing ? 'Syncing with Google Drive…'
+      : note || (link.dirty ? 'You have changes that are not in Google Drive yet.' : `Saved in Google Drive${link.email ? ' for ' + link.email : ''}, ${when}.`);
+    $('driveGo').textContent = !link ? 'Connect Google Drive' : 'Sync now'; $('driveGo').disabled = !!syncing; $('driveGo').className = !link || link.dirty ? 'go' : '';
+    $('driveOff').hidden = !link || !!syncing;
+    $('drive').classList.toggle('due', !!(link && link.dirty && !live && !syncing));
+  }
+  function changed() { if (!link) return; setLink({ ...link, dirty: true }); if (Drive.token()) sync(); }
+  function sync() {
+    if (syncing) { syncing.again = true; return; }
+    const job = syncing = {}; note = ''; drawDrive();
+    (async () => {
+      try {
+        const sent = store.log(), merged = await Drive.sync(sent);
+        store.write(C.mergeLogs(store.log(), merged)); // keep anything logged while this was running
+        const email = link?.email || await Drive.email().catch(() => '');
+        const same = C.sameLog(C.mergeLogs(store.log(), {}), merged);
+        syncing = null; if (link) setLink({ email, at: Date.now(), dirty: !same });
+        if (link && (job.again || !same)) sync();
+      } catch (e) { syncing = null; note = TROUBLE[e && e.code] ?? TROUBLE.google; drawDrive(); }
+    })();
+  }
+  $('driveGo').onclick = () => { if (Drive.token() && link) sync(); else Drive.signIn(link?.email); };
+  $('driveOff').onclick = () => { Drive.signOut(); note = ''; setLink(null); toast('Disconnected. The file stays in your Drive.'); };
+  function startDrive() {
+    if (!useDrive) return; try { link = JSON.parse(localStorage.getItem(DK)); } catch {}
+    const r = Drive.returned();
+    if (r === 'ok') { if (!link) setLink({ dirty: true }); sync(); }
+    else if (r) { note = TROUBLE[r]; if (!link) show('msg', note); }
+    else if (link && Drive.token()) sync();
+    drawDrive();
+  }
+
   // ---- start
   const update = l => { drafts = l; list(); };
   const hot = window.claude?.hot;
@@ -170,8 +223,9 @@
       window.claude.use('sample').then(async s => { const l = s && await s.limits().catch(() => null); if (l?.images) { sample = s; $('shots').hidden = false; } });
       store = await claudeStore(update); if (!store) show('msg', 'Saving is not available in this view. Sign in to Claude to keep a log.');
     } else {
-      $('where').textContent = 'Your drafts stay in this browser and your screenshots never leave your phone. Add this page to your Home Screen and save a backup now and then, because browsers can clear saved data.';
-      try { store = localStore(update); } catch { show('msg', 'This browser is blocking saved data, so drafts cannot be kept. Private browsing can cause this.'); }
+      $('where').textContent = useDrive ? 'Your screenshots never leave your phone. Drafts are saved in this browser, and in your Google Drive if you connect it. Without Drive, save a backup now and then, because browsers can clear saved data.'
+        : 'Your drafts stay in this browser and your screenshots never leave your phone. Add this page to your Home Screen and save a backup now and then, because browsers can clear saved data.';
+      try { store = localStore(update); startDrive(); } catch { show('msg', 'This browser is blocking saved data, so drafts cannot be kept. Private browsing can cause this.'); }
     }
     list();
   })();

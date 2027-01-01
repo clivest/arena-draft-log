@@ -105,15 +105,26 @@
   function clean(d) {
     d = d && typeof d === 'object' ? d : {};
     return {
-      id: /^[\w-]{1,60}$/.test(d.id) ? d.id : 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      id: typeof d.id === 'string' && /^[\w-]{1,60}$/.test(d.id) ? d.id : 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
       date: /^\d{4}-\d\d-\d\d$/.test(d.date) ? d.date : today(),
       set: String(d.set || '').slice(0, 80), format: FORMATS.includes(d.format) ? d.format : 'Other',
       colours: sortColours(Array.isArray(d.colours) ? d.colours : []),
       wins: int(d.wins, 99), losses: int(d.losses, 99), finished: !!d.finished,
       deck: (Array.isArray(d.deck) ? d.deck : []).slice(0, 200).map(c => ({ n: int(c && c.n, 99) || 1, name: String(c && c.name || '').slice(0, 120) })).filter(c => c.name),
-      notes: String(d.notes || '').slice(0, 2000), created: Number(d.created) || Date.now(),
+      notes: String(d.notes || '').slice(0, 2000), created: Number(d.created) || Date.now(), updated: Number(d.updated) || Number(d.created) || Date.now(),
     };
   }
+  // Two copies of the log, from two phones or a phone and a file. For each draft the newest change wins,
+  // and a deletion counts as a change, so a deleted draft does not come back from the other copy.
+  function mergeLogs(a, b) {
+    const gone = {}, by = new Map();
+    for (const l of [a, b]) for (const [id, t] of Object.entries(l && l.deleted || {})) if (/^[\w-]{1,60}$/.test(id) && Number(t) > (gone[id] || 0)) gone[id] = Number(t);
+    for (const l of [a, b]) for (const d of (l && l.drafts || []).map(clean)) { const x = by.get(d.id); if (!x || d.updated > x.updated) by.set(d.id, d); }
+    const drafts = [...by.values()].filter(d => !(gone[d.id] >= d.updated)).sort((x, y) => x.id < y.id ? -1 : 1);
+    for (const d of drafts) delete gone[d.id];
+    return { drafts, deleted: Object.fromEntries(Object.entries(gone).sort(([x], [y]) => x < y ? -1 : 1)) };
+  }
+  const sameLog = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   function today(t = new Date()) { return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; }
   function csv(drafts) {
     // A leading = + - @ would run as a formula in a spreadsheet.
@@ -122,5 +133,5 @@
       ...drafts.map(d => [d.date, d.set, d.format, d.colours.join(''), d.wins, d.losses, d.finished ? 'yes' : 'no', d.deck.map(c => `${c.n} ${c.name}`).join('; '), d.notes])]
       .map(r => r.map(q).join(',')).join('\n');
   }
-  root.Core = { COLOURS, FORMATS, SETS, ENDS, colourName, sortColours, isOver, distance, nearest, parseEvent, parseDeck, deckText, deckSize, mergeDecks, coloursOf, rate, summary, groups, clean, today, csv };
+  root.Core = { COLOURS, FORMATS, SETS, ENDS, colourName, sortColours, isOver, distance, nearest, parseEvent, parseDeck, deckText, deckSize, mergeDecks, coloursOf, rate, summary, groups, clean, mergeLogs, sameLog, today, csv };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

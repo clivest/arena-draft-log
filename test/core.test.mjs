@@ -36,3 +36,15 @@ test('bad stored data is made safe, and CSV cells cannot run as formulas', () =>
   assert.match(d.id, /^d\w+$/); assert.equal(d.wins, 0); assert.equal(d.losses, 0); assert.deepEqual(d.deck, [{ n: 1, name: 'Plains' }]); assert.match(d.date, /^\d{4}-/);
   assert.ok(C.csv([d]).includes("'=1+1")); assert.equal(C.clean(null).wins, 0);
 });
+test('merging two copies: newest change wins, and deletions stick', () => {
+  const d = (id, updated, wins) => ({ id, updated, wins, date: '2027-01-01', created: 1 });
+  const phone = { drafts: [d('a', 10, 1), d('b', 10, 1)], deleted: { c: 20 } }, file = { drafts: [d('a', 15, 2), d('c', 12, 3), d('e', 5, 4)], deleted: { b: 11, e: 4 } };
+  const m = C.mergeLogs(phone, file);
+  assert.deepEqual(m.drafts.map(x => [x.id, x.wins]), [['a', 2], ['e', 4]]); assert.deepEqual(m.deleted, { b: 11, c: 20 });
+  assert.ok(C.sameLog(m, C.mergeLogs(file, phone))); assert.ok(C.sameLog(m, C.mergeLogs(m, m)));
+  assert.deepEqual(C.mergeLogs({}, null), { drafts: [], deleted: {} });
+});
+test('every new draft gets its own id', () => {
+  const ids = [{}, {}, { id: undefined }, { id: null }, { id: 7 }].map(x => C.clean(x).id);
+  assert.equal(new Set(ids).size, 5); for (const id of ids) assert.match(id, /^d\w+$/); assert.equal(C.clean({ id: 'd1' }).id, 'd1');
+});

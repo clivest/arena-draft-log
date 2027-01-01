@@ -16,14 +16,27 @@ Take screenshots with the phone sideways and don't crop them. Always check the f
 - Lets you add wins and losses to a draft in progress.
 - Copies a deck in Arena's import format, or the whole log as a spreadsheet.
 - Saves and restores backups as JSON.
+- Optionally keeps the log in your own Google Drive, and merges changes from more than one phone.
 
 ## Your data
 
 - Screenshots are read on your phone with [Tesseract.js](https://github.com/naptha/tesseract.js), which is bundled here. They aren't uploaded.
 - Drafts are kept in your browser. Browsers can clear saved data, so save a backup now and then.
 - The page downloads card and set names from [Scryfall](https://scryfall.com/docs/api) to fix misread names, and its typeface from Google Fonts. It works without either.
+- Google Drive is only used if you connect it. Your browser talks to Google directly.
 
 If the page is published as a Claude artifact instead, Claude reads the screenshots and the drafts are saved with the artifact.
+
+## Google Drive
+
+Drafts are always saved on the phone first, then synced to one file in your Drive, `Arena draft log.json`. The app asks for Google's `drive.file` permission, which covers only files it created. There's no server, so Google's sign-in lasts about an hour; after that, tap **Sync now** to send new changes.
+
+The option is hidden until `docs/config.js` has a Google client ID. To make one for your own copy:
+
+1. In the [Google Cloud console](https://console.cloud.google.com), create a project and turn on the **Google Drive API**.
+2. Under **Google Auth Platform**, fill in the app name and email, choose **External**, and publish the app so that it's **In production**. The privacy page is `docs/privacy.html`.
+3. Under **Clients**, create a **Web application** client. Add your site as an authorised JavaScript origin, such as `https://you.github.io`, and the full address of the app as an authorised redirect URI, such as `https://you.github.io/arena-draft-log/`, including the last slash.
+4. Put the client ID in `docs/config.js`. It isn't secret. You don't need the client secret, so don't put it anywhere in this repo.
 
 ## Limits
 
@@ -37,15 +50,18 @@ If the page is published as a Claude artifact instead, Claude reads the screensh
 node --test test/core.test.mjs
 pip install -r test/requirements.txt
 python3 test/screens.py
+python3 test/drive.py
 ```
 
 The first checks the logic. The second needs Chrome: it opens the app at phone size, reads the two real screenshots in `test/fixtures`, and compares every field and card with `expected.json`. It also checks saving, undo, backup and restore.
 
-To try your own, run `python3 test/screens.py deck.png event.png expected.json`.
+The third checks Google Drive syncing against a stand-in for Google, including new phones, two phones at once, expired sign-ins and damaged files.
+
+To try your own screenshots, run `python3 test/screens.py deck.png event.png expected.json`.
 
 ## Deployment
 
-Every push and pull request runs both tests. When they pass on `main`, the `docs` folder is deployed to GitHub Pages. Screenshots of the app from each run are attached to it, which helps when a test fails.
+Every push and pull request runs all the tests. When they pass on `main`, the `docs` folder is deployed to GitHub Pages. Screenshots of the app from each run are attached to it, which helps when a test fails.
 
 ## Notices
 
