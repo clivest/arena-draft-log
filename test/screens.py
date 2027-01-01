@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 fx = pathlib.Path(__file__).parent / 'fixtures'
 deck, event, exp = sys.argv[1:4] if len(sys.argv) > 3 else [str(fx / f) for f in ('deck.png', 'event.png', 'expected.json')]
 out = pathlib.Path(sys.argv[4] if len(sys.argv) > 4 else 'test-output'); out.mkdir(parents=True, exist_ok=True)
-E = json.load(open(exp)); root = pathlib.Path(__file__).parent.parent / 'docs'
+E = json.load(open(exp)); root = pathlib.Path(__file__).parent.parent / 'dist'
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=str(root))); threading.Thread(target=srv.serve_forever, daemon=True).start()

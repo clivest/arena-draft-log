@@ -30,6 +30,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
+      - name: Build the site
+        run: |
+          npm ci
+          npm run build
       - name: Logic tests
         run: node --test test/core.test.mjs
       - name: Install the browser driver
@@ -48,6 +52,12 @@ jobs:
           path: test-output/*.png
           if-no-files-found: ignore
           retention-days: 14
+      # The deploy job publishes this exact copy, so what goes live is what was tested.
+      - name: Keep the tested site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
 
   deploy:
     needs: test
@@ -57,7 +67,6 @@ jobs:
     permissions:
       pages: write
       id-token: write
-      contents: read
     # Let a running deployment finish, then deploy the newest.
     concurrency:
       group: pages
@@ -66,12 +75,6 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: docs
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

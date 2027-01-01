@@ -1,7 +1,7 @@
 """Google Drive syncing, in real browsers against a stand-in for Google. Nothing outside this computer is contacted."""
 import functools, http.server, json, pathlib, re, sys, threading, urllib.parse as U
 from playwright.sync_api import sync_playwright
-root = pathlib.Path(__file__).parent.parent / 'docs'; out = pathlib.Path('test-output'); out.mkdir(exist_ok=True)
+root = pathlib.Path(__file__).parent.parent / 'dist'; out = pathlib.Path('test-output'); out.mkdir(exist_ok=True)
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=str(root))); threading.Thread(target=srv.serve_forever, daemon=True).start()

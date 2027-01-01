@@ -10,7 +10,7 @@ It exists because Arena on phones has no Detailed Logs option, so log-based trac
 
 ## Use it
 
-The app is the `docs` folder: a static page with no server and no build step. To host your own copy on GitHub Pages, open **Settings > Pages** and set **Source** to **GitHub Actions**. On an iPhone, open the page in Safari and use **Share > Add to Home Screen**.
+The app is a static page with no server. Its source is in `docs`, and `npm run build` puts the finished site in `dist`. To host your own copy on GitHub Pages, open **Settings > Pages** and set **Source** to **GitHub Actions**. On an iPhone, open the page in Safari and use **Share > Add to Home Screen**.
 
 Take screenshots with the phone sideways and don't crop them. Always check the form before saving.
 
@@ -29,7 +29,7 @@ Take screenshots with the phone sideways and don't crop them. Always check the f
 
 ## Your data
 
-- Screenshots are read on your phone with [Tesseract.js](https://github.com/naptha/tesseract.js), which is bundled here. They aren't uploaded.
+- Screenshots are read on your phone with [Tesseract.js](https://github.com/naptha/tesseract.js), which is served from the same site. They aren't uploaded.
 - Drafts are kept in your browser. Browsers can clear saved data, so save a backup now and then.
 - The page downloads card and set names from [Scryfall](https://scryfall.com/docs/api) to fix misread names, and its typeface from Google Fonts. It works without either.
 - Google Drive is only used if you connect it. Your browser talks to Google directly.
@@ -56,24 +56,32 @@ The option is hidden until `docs/config.js` has a Google client ID. To make one 
 ## Tests
 
 ```
-node --test test/core.test.mjs
+npm ci
+npm run build
+npm test
 pip install -r test/requirements.txt
 python3 test/screens.py
 python3 test/drive.py
 ```
 
-The first checks the logic. The second needs Chrome: it opens the app at phone size, reads the two real screenshots in `test/fixtures`, and compares every field and card with `expected.json`. It also checks saving, undo, backup and restore.
+`npm run build` copies the app and the screenshot reader into `dist`, which is what the browser tests open. Run it again after changing anything in `docs`.
 
-The third checks Google Drive syncing against a stand-in for Google, including new phones, two phones at once, expired sign-ins and damaged files.
+`npm test` checks the logic. `screens.py` needs Chrome: it opens the app at phone size, reads the two real screenshots in `test/fixtures`, and compares every field and card with `expected.json`. It also checks saving, undo, backup and restore.
+
+`drive.py` checks Google Drive syncing against a stand-in for Google, including new phones, two phones at once, expired sign-ins and damaged files.
 
 To try your own screenshots, run `python3 test/screens.py deck.png event.png expected.json`.
 
 ## Deployment
 
-Every push and pull request runs all the tests. When they pass on `main`, the `docs` folder is deployed to GitHub Pages. Screenshots of the app from each run are attached to it, which helps when a test fails.
+Every push and pull request builds the site and runs all the tests on it. When they pass on `main`, that same build is deployed to GitHub Pages. Screenshots of the app from each run are attached to it, which helps when a test fails.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). That doesn't cover the Magpick name and logo, the screenshots in `test/fixtures`, or the packages installed from npm, which have their own licences.
 
 ## Notices
 
 Magpick is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
 
-Not connected to 17Lands. The Magpick name, logo and look are original to this project. The screenshots in `test/fixtures` show Magic: The Gathering Arena, and the game and its art belong to Wizards of the Coast. The files in `docs/vendor` are from Tesseract.js and Tesseract, under the Apache 2.0 licence.
+Not connected to 17Lands. The Magpick name, logo and look are original to this project. The screenshots in `test/fixtures` show Magic: The Gathering Arena, and the game and its art belong to Wizards of the Coast. The screenshot reader is Tesseract.js and Tesseract, under the Apache 2.0 licence. Its licence files are published with the app in `vendor`.

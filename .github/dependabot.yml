@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule: { interval: monthly }
     groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    groups: { reader: { patterns: ["*"] } }
   - package-ecosystem: pip
     directory: /test
     schedule: { interval: monthly }
