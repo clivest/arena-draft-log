@@ -93,11 +93,31 @@
     const w = drafts.reduce((a, d) => a + d.wins, 0), l = drafts.reduce((a, d) => a + d.losses, 0);
     return { drafts: drafts.length, wins: w, losses: l, rate: rate(w, l) };
   }
+  const COLOUR = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' };
   function groups(drafts, by) {
-    const key = { colours: d => colourName(d.colours), set: d => d.set || 'No set', format: d => d.format }[by];
+    // A draft counts once for each of its colours, so the rows under "colour" add up to more than the total.
+    const keys = { colour: d => d.colours.length ? d.colours.map(c => COLOUR[c]) : ['No colours'], colours: d => [colourName(d.colours)], set: d => [d.set || 'No set'], format: d => [d.format] }[by];
     const m = new Map();
-    for (const d of drafts) { const k = key(d); if (!m.has(k)) m.set(k, []); m.get(k).push(d); }
+    for (const d of drafts) for (const k of keys(d)) { if (!m.has(k)) m.set(k, []); m.get(k).push(d); }
     return [...m].map(([name, ds]) => ({ name, ...summary(ds) })).sort((a, b) => b.drafts - a.drafts || (b.rate ?? -1) - (a.rate ?? -1));
+  }
+  // Ranks cards by how the decks holding them did. The games are not seen, so this cannot know if a card was drawn.
+  // A card with few games is pulled towards the player's average, so one lucky draft does not top the list.
+  const PULL = 10;
+  function cardRanks(drafts) {
+    const all = summary(drafts), mean = all.wins + all.losses ? all.wins / (all.wins + all.losses) : 0, m = new Map();
+    for (const d of drafts) {
+      if (!(d.wins + d.losses)) continue;
+      for (const [k, name] of new Map(d.deck.map(c => [norm(c.name), c.name]))) {
+        if (BASICS[name] || /^snow-covered /i.test(name)) continue;
+        const x = m.get(k) || { name, drafts: 0, wins: 0, losses: 0 }; x.drafts++; x.wins += d.wins; x.losses += d.losses; m.set(k, x);
+      }
+    }
+    const list = [...m.values()].map(x => ({ ...x, rate: rate(x.wins, x.losses), score: (x.wins + PULL * mean) / (x.wins + x.losses + PULL) }));
+    const near = (a, b) => Math.abs(a - b) < 1e-9;
+    list.sort((a, b) => near(a.score, b.score) ? b.wins + b.losses - a.wins - a.losses || a.name.localeCompare(b.name) : b.score - a.score);
+    list.forEach((x, i) => { x.rank = i && near(x.score, list[i - 1].score) ? list[i - 1].rank : i + 1; });
+    return list;
   }
 
   const int = (v, max) => Math.min(max, Math.max(0, Math.round(Number(v)) || 0));
@@ -133,5 +153,5 @@
       ...drafts.map(d => [d.date, d.set, d.format, d.colours.join(''), d.wins, d.losses, d.finished ? 'yes' : 'no', d.deck.map(c => `${c.n} ${c.name}`).join('; '), d.notes])]
       .map(r => r.map(q).join(',')).join('\n');
   }
-  root.Core = { COLOURS, FORMATS, SETS, ENDS, colourName, sortColours, isOver, distance, nearest, parseEvent, parseDeck, deckText, deckSize, mergeDecks, coloursOf, rate, summary, groups, clean, mergeLogs, sameLog, today, csv };
+  root.Core = { COLOURS, FORMATS, SETS, ENDS, colourName, sortColours, isOver, distance, nearest, parseEvent, parseDeck, deckText, deckSize, mergeDecks, coloursOf, rate, summary, groups, cardRanks, clean, mergeLogs, sameLog, today, csv };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

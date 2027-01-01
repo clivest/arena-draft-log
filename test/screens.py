@@ -50,5 +50,15 @@ with sync_playwright() as p:
         g.click('text=Delete'); check('deleted', g.locator('.run').count(), 0)
         g.set_input_files('#restore', str(f)); g.wait_for_selector('.run'); check('restored', g.inner_text('#wl'), f"{E['wins']}–{E['losses']}")
         check('fits the screen', g.evaluate('document.documentElement.scrollWidth <= innerWidth'), True); check('page errors', errs, []); c.close()
+    print('--- statistics')
+    c = b.new_context(viewport={'width': 360, 'height': 780}, device_scale_factor=2, is_mobile=True, has_touch=True); c.route('**/*', lambda r: r.continue_() if r.request.url.startswith('http://127.0.0.1') else r.abort()); g = c.new_page(); errs = []; g.on('pageerror', lambda e: errs.append(str(e)))
+    deck = lambda names: [{'n': 1, 'name': n} for n in names] + [{'n': 8, 'name': 'Plains'}]; base = [f'Common {i}' for i in range(12)]
+    data = [dict(id='a', date='2027-01-01', set=E['set'], format='Quick Draft', colours=['W', 'R'], wins=7, losses=1, deck=deck(base + ['Strong Card'])), dict(id='b', date='2027-01-02', set=E['set'], format='Quick Draft', colours=['B', 'R'], wins=1, losses=3, deck=deck(base + ['Weak Card'])), dict(id='c', date='2026-12-01', set='Bloomburrow', format='Sealed', colours=['G'], wins=3, losses=3, deck=deck(['Other Set Card']))]
+    g.goto(f'http://127.0.0.1:{srv.server_port}/'); g.evaluate("d => localStorage.setItem('arena-draft-log-v1', JSON.stringify(d))", data); g.reload()
+    rows = lambda: [x.replace('\n', ' ') for x in g.locator('#bars > div').all_inner_texts()]
+    check('single colours', rows()[0].split()[:2] + [len(rows())], ['Red', '67%', 4]); g.screenshot(path=str(out / 'stats-1-colour.png'), full_page=True)
+    g.select_option('#setPick', E['set']); check('colours for one set', len(rows()), 3); g.click('[data-by=cards]')
+    check('top ten cards first', (len(rows()), 'Strong Card' in rows()[0], any('Plains' in r for r in rows())), (10, True, False)); g.click('#more'); check('all cards of the set', (len(rows()), 'Weak Card' in rows()[-1], any('Other Set' in r for r in rows())), (14, True, False)); g.screenshot(path=str(out / 'stats-2-cards.png'), full_page=True)
+    g.select_option('#setPick', 'Bloomburrow'); check('another set', rows()[0].startswith('1 Other Set Card'), True); check('fits a small phone', g.evaluate('document.documentElement.scrollWidth <= innerWidth'), True); check('page errors', errs, [])
     b.close()
 print('FAILED' if bad else 'ALL PASSED'); sys.exit(bool(bad))

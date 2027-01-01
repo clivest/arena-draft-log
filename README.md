@@ -1,6 +1,6 @@
 # Arena draft log
 
-Log your Magic: The Gathering Arena drafts from your phone. Add a screenshot of your deck and one of the event page, check what was read, and save. You get your win rate by colours, set and format.
+Log your Magic: The Gathering Arena drafts from your phone. Add a screenshot of your deck and one of the event page, check what was read, and save. You get your win rate by colour, deck, set and format, and a ranking of the cards you play.
 
 It exists because Arena on phones has no Detailed Logs option, so log-based trackers can't see games played there.
 
@@ -13,6 +13,8 @@ Take screenshots with the phone sideways and don't crop them. Always check the f
 ## What it does
 
 - Reads the set, format, wins, losses, card names and card counts from screenshots.
+- Shows your win rate for each colour, colour combination, set and format, for one set or all of them.
+- Ranks the cards in your decks by how those decks did. It can't see games, so it doesn't know whether you drew a card. Cards with few games are pulled towards your average.
 - Lets you add wins and losses to a draft in progress.
 - Copies a deck in Arena's import format, or the whole log as a spreadsheet.
 - Saves and restores backups as JSON.

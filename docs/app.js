@@ -2,7 +2,7 @@
   const C = globalThis.Core, $ = id => document.getElementById(id);
   const inClaude = !!(window.claude && window.claude.use);
   const PIPS = { W: '#f7efc9', U: '#8ec9ee', B: '#b3a6ad', R: '#f0957a', G: '#8fcf9c' };
-  let drafts = [], store = null, by = 'colours', openId = null, editing = null, reading = null, names = [], sets = C.SETS, sample = null, busy = false;
+  let drafts = [], store = null, by = 'colour', setIs = '', allCards = false, openId = null, editing = null, reading = null, names = [], sets = C.SETS, sample = null, busy = false;
 
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
   const show = (id, text) => { $(id).textContent = text || ''; $(id).hidden = !text; };
@@ -72,20 +72,41 @@
     }
     return r;
   }
+  const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+  function stats() {
+    const mine = [...new Set([...drafts].sort((a, b) => a.date < b.date ? 1 : -1).map(d => d.set).filter(Boolean))];
+    if (!mine.includes(setIs)) setIs = '';
+    $('setPick').replaceChildren(el('option', { value: '', textContent: 'All sets' }), ...mine.map(s => el('option', { value: s, textContent: s }))); $('setPick').value = setIs;
+    const ds = setIs ? drafts.filter(d => d.set === setIs) : drafts;
+    $('why').hidden = $('more').hidden = true;
+    if (by !== 'cards') {
+      $('bars').replaceChildren(...C.groups(ds, by).map(g => {
+        const i = el('i'); i.style.setProperty('--w', (g.rate || 0) + '%');
+        return el('div', { className: 'bar' }, el('span', { textContent: g.name }), el('span', {}, el('b', { textContent: g.rate == null ? '–' : g.rate + '%' }), `  ${g.wins}–${g.losses}`), i);
+      }));
+      return;
+    }
+    const cards = C.cardRanks(ds), tied = cards.length > 1 && cards[cards.length - 1].rank === 1, used = ds.filter(d => d.deck.length && d.wins + d.losses).length;
+    $('why').hidden = false;
+    $('why').textContent = !cards.length ? 'Cards appear here once you have logged a deck with at least one game.'
+      : tied ? 'All your cards are level for now. They separate as you log decks with different cards and results.'
+      : `How decks with each card did, from ${many(used, 'draft')}. Cards with few games rank closer to your average.`;
+    $('bars').replaceChildren(...(allCards ? cards : cards.slice(0, 10)).map(c => el('div', { className: 'card' }, el('span', { className: 'n', textContent: c.rank }), el('span', { textContent: c.name }), el('span', { className: 'r', textContent: c.rate + '%' }), el('small', { textContent: `${c.wins}–${c.losses} in ${many(c.drafts, 'draft')}` }))));
+    $('more').hidden = cards.length <= 10; $('more').textContent = allCards ? 'Show the top 10' : `Show all ${cards.length} cards`;
+  }
+  $('setPick').onchange = () => { setIs = $('setPick').value; allCards = false; stats(); };
+  $('more').onclick = () => { allCards = !allCards; stats(); };
   function list() {
     const s = C.summary(drafts);
     $('rate').replaceChildren(s.rate == null ? '–' : String(s.rate), s.rate == null ? '' : el('small', { textContent: '%' }));
     $('wl').textContent = `${s.wins}–${s.losses}`;
     $('count').textContent = s.drafts ? `${s.drafts} ${s.drafts === 1 ? 'draft' : 'drafts'}` : 'No drafts yet';
     $('stats').hidden = $('listHead').hidden = !s.drafts; $('empty').hidden = !!s.drafts || !store;
-    $('bars').replaceChildren(...C.groups(drafts, by).map(g => {
-      const i = el('i'); i.style.setProperty('--w', (g.rate || 0) + '%');
-      return el('div', { className: 'bar' }, el('span', { textContent: g.name }), el('span', {}, el('b', { textContent: g.rate == null ? '–' : g.rate + '%' }), `  ${g.wins}–${g.losses}`), i);
-    }));
+    stats();
     $('list').replaceChildren(...[...drafts].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.created - a.created).map(run));
     $('sets').replaceChildren(...[...new Set([...drafts.map(d => d.set).filter(Boolean), ...sets])].map(value => el('option', { value })));
   }
-  $('by').onclick = e => { const b = e.target.closest('button'); if (!b) return; by = b.dataset.by; for (const x of $('by').children) x.setAttribute('aria-pressed', x === b); list(); };
+  $('by').onclick = e => { const b = e.target.closest('button'); if (!b) return; by = b.dataset.by; for (const x of $('by').children) x.setAttribute('aria-pressed', x === b); allCards = false; stats(); };
 
   // ---- form
   $('f-format').append(...C.FORMATS.map(f => el('option', { textContent: f })));

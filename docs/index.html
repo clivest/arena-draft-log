@@ -52,7 +52,18 @@ button:disabled{opacity:.5;cursor:default}
 .sec{padding-block:26px 6px}
 .head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .seg{display:flex;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
-.seg button{border-radius:0;box-shadow:none;background:none;padding-inline:13px}
+.seg{margin-bottom:8px}
+.seg button{flex:1 1 auto;border-radius:0;box-shadow:none;background:none;padding-inline:6px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#pickSet{max-width:62%}
+#setPick{margin:0;min-height:44px;max-width:100%;text-overflow:ellipsis}
+#why{margin:10px 0 4px;color:var(--dim);font-size:15px}
+.card{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:0 8px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
+.card:first-child{border-top:0}
+.card .n{font:700 22px/1 "Barlow Condensed","Arial Narrow",sans-serif;color:var(--hot)}
+.card .r{font-weight:600}
+.card small{grid-column:2/-1;color:var(--dim);font-size:14px}
+#more{width:100%;margin-top:8px}
 .seg [aria-pressed=true]{background:var(--plum);color:#fff}
 .bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0}
 .bar span:nth-child(2){color:var(--dim)}
@@ -64,8 +75,11 @@ button:disabled{opacity:.5;cursor:default}
 <div class="wrap">
   <p id="msg" role="status" hidden></p>
   <section class="sec" id="stats" hidden>
-    <div class="head"><h2>Win rate by</h2><div class="seg" id="by"><button data-by="colours" aria-pressed="true">Colours</button><button data-by="set" aria-pressed="false">Set</button><button data-by="format" aria-pressed="false">Format</button></div></div>
+    <div class="head"><h2>Win rate</h2><label id="pickSet"><span class="vh">Set</span><select id="setPick"></select></label></div>
+    <div class="seg" id="by"><button data-by="colour" aria-pressed="true">Colour</button><button data-by="colours" aria-pressed="false">Deck</button><button data-by="cards" aria-pressed="false">Cards</button><button data-by="set" aria-pressed="false">Set</button><button data-by="format" aria-pressed="false">Format</button></div>
+    <p id="why" hidden></p>
     <div id="bars"></div>
+    <button id="more" hidden></button>
   </section>
 
 <style>

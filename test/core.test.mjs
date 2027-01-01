@@ -48,3 +48,14 @@ test('every new draft gets its own id', () => {
   const ids = [{}, {}, { id: undefined }, { id: null }, { id: 7 }].map(x => C.clean(x).id);
   assert.equal(new Set(ids).size, 5); for (const id of ids) assert.match(id, /^d\w+$/); assert.equal(C.clean({ id: 'd1' }).id, 'd1');
 });
+const made = (wins, losses, colours, names, set = 'A') => C.clean({ wins, losses, colours, set, format: 'Sealed', deck: names.map(name => ({ n: 1, name })) });
+test('win rate for each single colour counts a draft once per colour', () => {
+  const g = C.groups([made(4, 1, ['W', 'R'], []), made(1, 3, ['R', 'G'], []), made(0, 0, [], [])], 'colour');
+  assert.deepEqual(g.map(x => [x.name, x.wins, x.losses, x.rate]), [['Red', 5, 4, 56], ['White', 4, 1, 80], ['Green', 1, 3, 25], ['No colours', 0, 0, null]]);
+});
+test('card ranking: shared results tie, few games count for less, basics are left out', () => {
+  const ds = [made(7, 1, ['W'], ['Good', 'Always', 'Plains']), made(6, 3, ['W'], ['Good', 'Always', 'Plains']), made(1, 3, ['R'], ['Bad', 'Always', 'Mountain']), made(1, 0, ['R'], ['Lucky']), made(0, 0, ['R'], ['Unplayed'])];
+  const r = C.cardRanks(ds); assert.deepEqual(r.map(x => x.name), ['Good', 'Lucky', 'Always', 'Bad']);
+  assert.deepEqual([r[0].wins, r[0].losses, r[0].drafts, r[0].rate], [13, 4, 2, 76]); assert.equal(r[1].rate, 100);
+  assert.deepEqual(C.cardRanks([made(4, 1, ['W'], ['X', 'Y', 'Y'])]).map(x => [x.rank, x.name, x.drafts]), [[1, 'X', 1], [1, 'Y', 1]]); assert.deepEqual(C.cardRanks([]), []);
+});
