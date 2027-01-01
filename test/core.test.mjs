@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import '../docs/core.js';
+const C = globalThis.Core;
+
+test('event titles, including misread ones', () => {
+  assert.deepEqual(C.parseEvent('QUICK DRAFT TARKIR: DRAGONSTORVG'), { format: 'Quick Draft', set: 'Tarkir: Dragonstorm' });
+  assert.deepEqual(C.parseEvent('Premier Draft Bloomburrow'), { format: 'Premier Draft', set: 'Bloomburrow' });
+  assert.deepEqual(C.parseEvent('TRADITIONAL SEALED SOME NEW SET'), { format: 'Traditional Sealed', set: 'Some New Set' });
+  assert.deepEqual(C.parseEvent('Ck QUICK DRAFT TARKIR: DRAGONSTORMe®'), { format: 'Quick Draft', set: 'Tarkir: Dragonstorm' });
+  assert.equal(C.parseEvent('Pick-Two Draft Final Fantasy').format, 'Pick-Two Draft');
+});
+test('card names snap to the nearest real one, or to nothing', () => {
+  const l = ['Dalkovan Packbeasts', 'Salt Road Packbeast', 'Bone-Cairn Butcher', 'Reigning Victor', 'War Effort'];
+  assert.equal(C.nearest('Dalkoyan Packbeasts', l), 'Dalkovan Packbeasts');
+  assert.equal(C.nearest('Bone-Cairn Butcher We', l), 'Bone-Cairn Butcher');
+  assert.equal(C.nearest('Creature Demon', l), null);
+});
+test('decks: parse, count, merge overlapping screenshots, find colours', () => {
+  const d = C.parseDeck('Deck\n2 Descendant of Storms\n8x Plains\nSwamp\n1 War Effort (TDM) 131\n');
+  assert.deepEqual(d, [{ n: 2, name: 'Descendant of Storms' }, { n: 8, name: 'Plains' }, { n: 1, name: 'Swamp' }, { n: 1, name: 'War Effort' }]);
+  assert.equal(C.deckSize(C.mergeDecks(d, [{ n: 8, name: 'Plains' }, { n: 1, name: 'Shock Brigade' }])), 13);
+  assert.deepEqual(C.coloursOf(d), ['W', 'B']);
+});
+test('runs end at seven wins or three losses', () => {
+  assert.equal(C.isOver('Quick Draft', 4, 1), false); assert.equal(C.isOver('Quick Draft', 7, 2), true);
+  assert.equal(C.isOver('Premier Draft', 0, 3), true); assert.equal(C.isOver('Other', 9, 9), false);
+});
+test('win rates', () => {
+  const ds = [{ colours: ['R', 'W'], wins: 4, losses: 1, set: 'A', format: 'Sealed' }, { colours: ['W', 'R'], wins: 2, losses: 3, set: 'B', format: 'Sealed' }].map(C.clean);
+  assert.deepEqual(C.groups(ds, 'colours'), [{ name: 'Boros', drafts: 2, wins: 6, losses: 4, rate: 60 }]);
+  assert.equal(C.summary([]).rate, null);
+});
+test('bad stored data is made safe, and CSV cells cannot run as formulas', () => {
+  const d = C.clean({ id: '../x', wins: -4, losses: 'abc', deck: [null, { n: 0, name: 'Plains' }], date: 'soon', notes: '=1+1' });
+  assert.match(d.id, /^d\w+$/); assert.equal(d.wins, 0); assert.equal(d.losses, 0); assert.deepEqual(d.deck, [{ n: 1, name: 'Plains' }]); assert.match(d.date, /^\d{4}-/);
+  assert.ok(C.csv([d]).includes("'=1+1")); assert.equal(C.clean(null).wins, 0);
+});

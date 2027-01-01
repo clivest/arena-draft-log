@@ -1,0 +1,7 @@
+{
+  "name": "arena-draft-log",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/core.test.mjs"
+  }
+}

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Arena draft log</title>
+<meta name="claude:search" content="A phone-friendly log for Magic: The Gathering Arena drafts. Add screenshots of a deck and its event page, check what was read, and save the record. Shows win rate by colours, set and format, with each run drawn as a strip of win and loss pips on a plum and white page. Also known as a draft tracker, Limited tracker or win rate tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#3a1433">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Draft log">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a0c18);--ink:light-dark(#24101f,#f6ebf2);--dim:light-dark(#6d5767,#bda5b6);--line:light-dark(#e6d9e2,#45293f);--field:light-dark(#faf5f9,#2a1626);--plum:#3a1433;--hot:light-dark(#c8321a,#ff7a5c);--off:light-dark(#e3d5de,#4a2e44)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3,.num{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:28px}
+.wrap{max-width:760px;margin:0 auto;padding-inline:18px}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.file{min-height:44px;border:0;border-radius:8px;padding:10px 16px;font-weight:600;background:var(--field);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer}
+button.go,.file{background:#d83a1f;color:#fff;box-shadow:none}
+button.text{background:none;box-shadow:none;padding-inline:8px;text-decoration:underline;text-underline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #e9a3c9;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--plum);color:#fff;padding-block:22px 26px}
+.top h1{font-size:22px;font-weight:600}
+.top .row{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:14px 0 20px}
+.big{font-size:104px;line-height:.82}
+.big small{font-size:.5em}
+.facts{text-align:right;font-size:17px;line-height:1.4}
+.facts b{display:block;font:700 34px/1 "Barlow Condensed","Arial Narrow",sans-serif}
+.top .go{width:100%;min-height:54px;font-size:18px}
+</style>
+<main id="home">
+<header class="top"><div class="wrap">
+  <h1>Arena draft log</h1>
+  <div class="row"><div><div class="num big" id="rate">–</div><div id="rateLabel">win rate</div></div><div class="facts"><b id="wl">0–0</b><span id="count">No drafts yet</span></div></div>
+  <button class="go" id="add">Add a draft</button>
+</div></header>
+
+<style>
+.sec{padding-block:26px 6px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.seg{display:flex;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.seg button{border-radius:0;box-shadow:none;background:none;padding-inline:13px}
+.seg [aria-pressed=true]{background:var(--plum);color:#fff}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0}
+.bar span:nth-child(2){color:var(--dim)}
+.bar span b{color:var(--ink);font-weight:600}
+.bar i{grid-column:1/-1;height:10px;background:var(--off);border-radius:5px;overflow:hidden}
+.bar i::before{content:"";display:block;height:100%;width:var(--w);background:#d83a1f}
+#msg{margin-top:18px;padding:12px 14px;border-radius:8px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line)}
+</style>
+<div class="wrap">
+  <p id="msg" role="status" hidden></p>
+  <section class="sec" id="stats" hidden>
+    <div class="head"><h2>Win rate by</h2><div class="seg" id="by"><button data-by="colours" aria-pressed="true">Colours</button><button data-by="set" aria-pressed="false">Set</button><button data-by="format" aria-pressed="false">Format</button></div></div>
+    <div id="bars"></div>
+  </section>
+
+<style>
+.run{border-top:1px solid var(--line);padding:14px 0}
+.run>button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;width:100%;text-align:left;background:none;box-shadow:none;padding:0;font-weight:400}
+.run h3{font-size:24px}
+.run .rec{font:700 30px/1 "Barlow Condensed","Arial Narrow",sans-serif}
+.run .sub{color:var(--dim);grid-column:1/-1}
+.pips{display:flex;gap:5px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.pips i{width:22px;height:12px;border-radius:3px;background:var(--off)}
+.pips .w{background:#d83a1f}
+.pips .l,.pips .x{width:13px;height:13px;transform:rotate(45deg);border-radius:2px;margin-inline:3px}
+.pips .l{background:var(--ink)}
+.pips .gap{width:8px;background:none}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.deck{columns:2;column-gap:20px;list-style:none;margin:14px 0 0;padding:0;font-size:15px}
+.deck li{break-inside:avoid;padding:2px 0;padding-left:1.7em;text-indent:-1.7em}
+.deck b{display:inline-block;width:1.7em;text-indent:0;font-weight:600;color:var(--hot)}
+.notes{white-space:pre-wrap;margin:12px 0 0}
+#empty p{max-width:34em}
+.tools{display:flex;gap:8px;flex-wrap:wrap;padding-block:22px 12px;border-top:1px solid var(--line);margin-top:10px}
+footer{color:var(--dim);font-size:14px;padding-bottom:40px}
+</style>
+  <section class="sec">
+    <div class="head" id="listHead" hidden><h2>Drafts</h2></div>
+    <div id="list"></div>
+    <div id="empty" hidden><h2>Log your first draft</h2><p>Take a screenshot of your deck and one of the event page that shows your wins and losses. Add them together and the form fills itself in.</p></div>
+  </section>
+  <div class="tools"><button id="copyCsv">Copy as spreadsheet</button><button id="backup">Save backup</button><label class="file" style="background:var(--field);color:inherit;box-shadow:inset 0 0 0 1px var(--line)">Restore backup<input type="file" id="restore" accept="application/json,.json" hidden></label></div>
+  <footer><p id="where"></p><p>Unofficial fan content, not approved or endorsed by Wizards of the Coast. Not connected to 17Lands.</p></footer>
+</div>
+</main>
+
+<style>
+#edit{padding-bottom:110px}
+.bar2{background:var(--plum);color:#fff}
+.bar2 .wrap{display:flex;align-items:center;justify-content:space-between;min-height:60px}
+.bar2 button{background:none;box-shadow:none;color:#fff;padding-inline:0}
+.bar2 h2{font-size:24px}
+.shots{margin:18px 0;padding:18px;border-radius:12px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line)}
+.shots p{margin:0 0 12px}
+.shots .file{display:block;text-align:center}
+.shots .file:focus-within{outline:3px solid #e9a3c9;outline-offset:2px}
+.sr{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+#read{margin:12px 0 0;font-weight:600}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.full{grid-column:1/-1}
+form label,legend{font-weight:600}
+form input:not([type=checkbox]),select,textarea{display:block;width:100%;min-height:46px;margin-top:5px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--field);font-size:16px;font-weight:400}
+textarea{resize:vertical}
+fieldset{border:0;margin:0;padding:0}
+.cols{display:flex;gap:10px;margin-top:6px}
+.cols label{position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--c);color:#24101f;box-shadow:inset 0 0 0 1px #0003;opacity:.38;cursor:pointer}
+.cols label:has(:checked){opacity:1;box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--ink)}
+.cols label:has(:focus-visible){outline:3px solid #e9a3c9;outline-offset:7px}
+.cols input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.step{display:flex;gap:6px;margin-top:5px}
+.step input:not([type=checkbox]){margin:0;text-align:center;font:700 26px/1 "Barlow Condensed","Arial Narrow",sans-serif}
+.step button{width:46px;flex:none;padding:0;font-size:22px}
+.tick{display:flex;align-items:center;gap:10px;min-height:44px}
+.tick input{width:24px;height:24px;accent-color:#d83a1f}
+#size{font-weight:400;color:var(--dim);float:right}
+#size.bad{color:var(--hot);font-weight:600}
+.save{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))}
+.save .go{width:100%;min-height:52px;font-size:18px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:#24101f;color:#fff;border-radius:10px;padding:6px 10px 6px 18px;min-height:52px;width:max-content;max-width:calc(100vw - 32px);box-shadow:0 6px 24px #0006;z-index:5}
+#toast button{background:none;box-shadow:none;color:#ffb3a1}
+</style>
+<main id="edit" hidden>
+  <div class="bar2"><div class="wrap"><button id="cancel" type="button">Cancel</button><h2 id="formTitle">Add a draft</h2><span style="width:52px"></span></div></div>
+  <div class="wrap">
+    <section class="shots" id="shots">
+      <p id="shotsText">Choose your deck screenshot, your event page screenshot, or both.</p>
+      <label class="file"><span id="pickText">Choose screenshots</span><input class="sr" type="file" id="pick" accept="image/*" multiple></label>
+      <p id="read" role="status" hidden></p>
+    </section>
+    <form id="form" autocomplete="off">
+      <label class="full">Set<input id="f-set" list="sets" maxlength="80"></label><datalist id="sets"></datalist>
+      <label>Format<select id="f-format"></select></label>
+      <label>Date<input id="f-date" type="date"></label>
+      <div><label for="f-wins">Wins</label><div class="step"><button type="button" data-step="wins,-1" aria-label="One win fewer">−</button><input id="f-wins" type="number" inputmode="numeric" min="0" max="99" value="0"><button type="button" data-step="wins,1" aria-label="One win more">+</button></div></div>
+      <div><label for="f-losses">Losses</label><div class="step"><button type="button" data-step="losses,-1" aria-label="One loss fewer">−</button><input id="f-losses" type="number" inputmode="numeric" min="0" max="99" value="0"><button type="button" data-step="losses,1" aria-label="One loss more">+</button></div></div>
+      <label class="full tick"><input type="checkbox" id="f-finished">This draft is finished</label>
+      <fieldset class="full"><legend>Colours</legend><div class="cols" id="cols"></div></fieldset>
+      <label class="full"><span id="size"></span>Deck, one card per line<textarea id="f-deck" rows="9" placeholder="2 Descendant of Storms" spellcheck="false"></textarea></label>
+      <label class="full">Notes<textarea id="f-notes" rows="3" maxlength="2000"></textarea></label>
+    </form>
+  </div>
+  <div class="save"><div class="wrap"><button class="go" type="submit" form="form" id="saveBtn">Save draft</button></div></div>
+</main>
+<div id="toast" role="status" hidden><span></span><button type="button"></button></div>
+
+<script src="core.js"></script>
+<script src="read.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
