@@ -2,6 +2,8 @@
 
 # Magpick
 
+**Open it: https://clivest.github.io/magpick/**
+
 Log your Magic: The Gathering Arena drafts from your phone. Add a screenshot of your deck and one of the event page, check what was read, and save. You get your win rate by colour, deck, set and format, and a ranking of the cards you play.
 
 It exists because Arena on phones has no Detailed Logs option, so log-based trackers can't see games played there.

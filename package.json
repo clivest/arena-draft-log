@@ -1,5 +1,5 @@
 {
-  "name": "arena-draft-log",
+  "name": "magpick",
   "private": true,
   "scripts": {
     "test": "node --test test/core.test.mjs"
