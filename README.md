@@ -39,7 +39,7 @@ The option is hidden until `docs/config.js` has a Google client ID. To make one 
 
 1. In the [Google Cloud console](https://console.cloud.google.com), create a project and turn on the **Google Drive API**.
 2. Under **Google Auth Platform**, fill in the app name and email, choose **External**, and publish the app so that it's **In production**. The privacy page is `docs/privacy.html`.
-3. Under **Clients**, create a **Web application** client. Add your site as an authorised JavaScript origin, such as `https://you.github.io`, and the full address of the app as an authorised redirect URI, such as `https://you.github.io/arena-draft-log/`, including the last slash.
+3. Under **Clients**, create a **Web application** client. Add your site as an authorised JavaScript origin, such as `https://you.github.io`, and the full address of the app as an authorised redirect URI, such as `https://you.github.io/magpick/`, including the last slash.
 4. Put the client ID in `docs/config.js`. It isn't secret. You don't need the client secret, so don't put it anywhere in this repo.
 
 ## Limits

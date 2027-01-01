@@ -40,7 +40,7 @@ def phone(b, g, client='test.apps.googleusercontent.com'):
         if 'accounts.google.com/o/oauth2' in u: return g.signin(r)
         if 'www.googleapis.com' in u: return g.api(r)
         r.abort()
-    c.route('**/*', route); p = c.new_page(); p.on('pageerror', lambda e: errs.append(str(e))); p.errs = errs; p.goto(HOME); return p
+    c.route('**/*', route); p = c.new_page(); p.on('pageerror', lambda e: errs.append(str(e))); p.on('console', lambda m: 'Content Security Policy' in m.text and errs.append(m.text)); p.errs = errs; p.goto(HOME); return p
 def add(p, name, w, l):
     p.click('#add'); p.fill('#f-set', name); p.fill('#f-wins', str(w)); p.fill('#f-losses', str(l)); p.click('#saveBtn'); p.wait_for_selector('#home:not([hidden])')
 def settled(p, text='Saved in Google Drive'): p.wait_for_function('t=>document.getElementById("driveText").textContent.includes(t)', arg=text, timeout=8000)
