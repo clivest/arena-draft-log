@@ -1,9 +1,13 @@
-"""End-to-end check in a phone-sized browser, using your own screenshots (none are in this repo).
-   python3 test/screens.py deck.png event.png expected.json [outdir]
-Runs twice: without the card-name lookup (offline), then with it, using a stand-in name list that includes near misses."""
+"""End-to-end check in a phone-sized browser, using real Arena screenshots.
+   python3 test/screens.py                                          the ones in test/fixtures
+   python3 test/screens.py deck.png event.png expected.json [outdir]  your own
+Runs twice: without the card-name lookup (offline), then with it, using a stand-in name list that includes near misses.
+Nothing outside this computer is contacted."""
 import json, sys, threading, functools, http.server, pathlib, time
 from playwright.sync_api import sync_playwright
-deck, event, exp = sys.argv[1:4]; out = pathlib.Path(sys.argv[4] if len(sys.argv) > 4 else '/tmp/shots'); out.mkdir(parents=True, exist_ok=True)
+fx = pathlib.Path(__file__).parent / 'fixtures'
+deck, event, exp = sys.argv[1:4] if len(sys.argv) > 3 else [str(fx / f) for f in ('deck.png', 'event.png', 'expected.json')]
+out = pathlib.Path(sys.argv[4] if len(sys.argv) > 4 else 'test-output'); out.mkdir(parents=True, exist_ok=True)
 E = json.load(open(exp)); root = pathlib.Path(__file__).parent.parent / 'docs'
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -32,7 +36,7 @@ with sync_playwright() as p:
         check('colours', ''.join(x for x in 'WUBRG' if g.is_checked('#c-' + x)), E['colours'])
         got = {m['name']: m['n'] for m in g.evaluate("Core.parseDeck(document.getElementById('f-deck').value)")}; want = {x['name']: x['n'] for x in E['deck']}
         if mode == 'lookup': check('deck', got, want)
-        else: print('     deck offline: %d of %d names exact,' % (len(set(got) & set(want)), len(want)), 'misread:', sorted(set(got) ^ set(want))); check('deck size', sum(got.values()), sum(want.values()))
+        else: print('     deck offline: %d of %d names exact,' % (len(set(got) & set(want)), len(want)), 'misread:', sorted(set(got) ^ set(want))); check('deck size', sum(got.values()), sum(want.values())); check('at least 22 names exact offline', len(set(got) & set(want)) >= min(22, len(want)), True)
         g.screenshot(path=str(out / f'{mode}-2-form.png'), full_page=True)
         g.click('#saveBtn'); g.wait_for_selector('.run'); check('home record', g.inner_text('#wl'), f"{E['wins']}–{E['losses']}")
         g.click('text=Won a game'); check('after a win', g.inner_text('#wl'), f"{E['wins']+1}–{E['losses']}"); g.click('#toast button'); check('undo', g.inner_text('#wl'), f"{E['wins']}–{E['losses']}")

@@ -6,7 +6,7 @@ It exists because Arena on phones has no Detailed Logs option, so log-based trac
 
 ## Use it
 
-The app is the `docs` folder: a static page with no server and no build step. To host it on GitHub Pages, open **Settings > Pages**, choose **Deploy from a branch**, then `main` and `/docs`. On an iPhone, open the page in Safari and use **Share > Add to Home Screen**.
+The app is the `docs` folder: a static page with no server and no build step. To host your own copy on GitHub Pages, open **Settings > Pages** and set **Source** to **GitHub Actions**. On an iPhone, open the page in Safari and use **Share > Add to Home Screen**.
 
 Take screenshots with the phone sideways and don't crop them. Always check the form before saving.
 
@@ -35,15 +35,18 @@ If the page is published as a Claude artifact instead, Claude reads the screensh
 
 ```
 node --test test/core.test.mjs
-python3 test/screens.py deck.png event.png expected.json
+pip install -r test/requirements.txt
+python3 test/screens.py
 ```
 
-The second needs Playwright, Chrome and your own screenshots. `expected.json` looks like this:
+The first checks the logic. The second needs Chrome: it opens the app at phone size, reads the two real screenshots in `test/fixtures`, and compares every field and card with `expected.json`. It also checks saving, undo, backup and restore.
 
-```json
-{"set": "Tarkir: Dragonstorm", "format": "Quick Draft", "wins": 4, "losses": 1, "colours": "WBR", "deck": [{"n": 8, "name": "Plains"}]}
-```
+To try your own, run `python3 test/screens.py deck.png event.png expected.json`.
+
+## Deployment
+
+Every push and pull request runs both tests. When they pass on `main`, the `docs` folder is deployed to GitHub Pages. Screenshots of the app from each run are attached to it, which helps when a test fails.
 
 ## Notices
 
-This is unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved or endorsed by Wizards. Not connected to 17Lands. The files in `docs/vendor` are from Tesseract.js and Tesseract, under the Apache 2.0 licence.
+This is unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved or endorsed by Wizards. Not connected to 17Lands. The screenshots in `test/fixtures` show Magic: The Gathering Arena, and the game and its art belong to Wizards of the Coast. The files in `docs/vendor` are from Tesseract.js and Tesseract, under the Apache 2.0 licence.
