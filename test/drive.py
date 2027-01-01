@@ -27,7 +27,7 @@ class Google:
         if rq.method == 'GET': return route.fulfill(body=self.file, content_type='application/json', headers=cors)
         self.writes += 1; body = rq.post_data
         if rq.method == 'POST':
-            b = re.search('boundary=(.+)', rq.headers['content-type']).group(1); parts = body.split('--' + b); meta = json.loads(parts[1].split('\r\n\r\n', 1)[1]); check('file is named and tagged', (meta['name'], meta['appProperties']), ('Arena draft log.json', {'app': 'arena-draft-log'})); body = parts[2].split('\r\n\r\n', 1)[1]
+            b = re.search('boundary=(.+)', rq.headers['content-type']).group(1); parts = body.split('--' + b); meta = json.loads(parts[1].split('\r\n\r\n', 1)[1]); check('file is named and tagged', (meta['name'], meta['appProperties']), ('Magpick draft log.json', {'app': 'arena-draft-log'})); body = parts[2].split('\r\n\r\n', 1)[1]
         json.loads(body); self.file = body; route.fulfill(json={'id': 'F1'}, headers=cors)
     def drafts(self): return {d['set']: (d['wins'], d['losses']) for d in json.loads(self.file)['drafts']}
 

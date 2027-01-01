@@ -2,6 +2,7 @@
 (function (root) {
   const COLOURS = ['W', 'U', 'B', 'R', 'G'];
   const BASICS = { Plains: 'W', Island: 'U', Swamp: 'B', Mountain: 'R', Forest: 'G' };
+  // What players call these combinations. They are labels for a deck's colours only, never part of the app's own name or logo.
   const NAMES = {
     W: 'Mono-white', U: 'Mono-blue', B: 'Mono-black', R: 'Mono-red', G: 'Mono-green',
     WU: 'Azorius', UB: 'Dimir', BR: 'Rakdos', RG: 'Gruul', WG: 'Selesnya',
@@ -9,13 +10,14 @@
     WUB: 'Esper', UBR: 'Grixis', BRG: 'Jund', WRG: 'Naya', WUG: 'Bant',
     WBG: 'Abzan', WUR: 'Jeskai', UBG: 'Sultai', WBR: 'Mardu', URG: 'Temur', WUBRG: 'Five-colour',
   };
+  const WORD = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' };
   // Events that end at a fixed number of wins or losses.
   const ENDS = { 'Quick Draft': [7, 3], 'Premier Draft': [7, 3], 'Sealed': [7, 3] };
   const FORMATS = ['Quick Draft', 'Premier Draft', 'Traditional Draft', 'Pick-Two Draft', 'Sealed', 'Traditional Sealed', 'Other'];
   const SETS = ['Aetherdrift', 'Avatar: The Last Airbender', 'Bloomburrow', 'Duskmourn: House of Horror', 'Edge of Eternities', 'Final Fantasy', 'Foundations', 'Lorwyn Eclipsed', 'Tarkir: Dragonstorm'];
 
   const sortColours = c => COLOURS.filter(x => (c || []).includes(x));
-  const colourName = c => { const k = sortColours(c).join(''); return NAMES[k] || (k ? k : 'No colours'); };
+  const colourName = c => { const k = sortColours(c); return NAMES[k.join('')] || (k.length ? k.map(x => WORD[x]).join('-').replace(/^./, x => x.toUpperCase()) : 'No colours'); };
   const isOver = (format, w, l) => { const e = ENDS[format]; return !!e && (w >= e[0] || l >= e[1]); };
 
   function distance(a, b, max = 99) {

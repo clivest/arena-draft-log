@@ -1,0 +1,22 @@
+{
+  "name": "Magpick",
+  "short_name": "Magpick",
+  "description": "Log your drafts from phone screenshots",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#8fdcd6",
+  "theme_color": "#8fdcd6",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

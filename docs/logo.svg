@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img"><title>Magpick</title><path d="M78 108 L8 168 L18 186 L106 142 Z" fill="#0b6f78"/>
+<path d="M88 144 L86 180 M110 144 L113 180" stroke="#15171c" stroke-width="7" stroke-linecap="round" fill="none"/>
+<path d="M120 28 C146 28 161 46 159 72 C156 120 126 152 90 150 C62 148 52 130 62 110 C72 90 88 88 94 62 C98 42 106 28 120 28 Z" fill="#15171c"/>
+<path d="M159 80 C154 121 124 151 90 150 C113 138 126 120 127 94 C138 97 150 93 159 80 Z" fill="#ffffff"/>
+<path d="M60 126 C72 99 98 92 117 102 C112 127 90 141 62 137 Z" fill="#0b6f78"/>
+<path d="M90 100 C100 96 109 97 117 102 C115 111 111 118 105 124 C101 114 96 106 90 100 Z" fill="#ffffff"/>
+<rect x="164" y="44" width="28" height="41" rx="5" fill="#ffc91f" transform="rotate(12 178 64)"/>
+<path d="M150 43 L184 61 L153 73 Z" fill="#15171c"/>
+<circle cx="132" cy="54" r="6" fill="#ffffff"/></svg>

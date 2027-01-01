@@ -59,3 +59,6 @@ test('card ranking: shared results tie, few games count for less, basics are lef
   assert.deepEqual([r[0].wins, r[0].losses, r[0].drafts, r[0].rate], [13, 4, 2, 76]); assert.equal(r[1].rate, 100);
   assert.deepEqual(C.cardRanks([made(4, 1, ['W'], ['X', 'Y', 'Y'])]).map(x => [x.rank, x.name, x.drafts]), [[1, 'X', 1], [1, 'Y', 1]]); assert.deepEqual(C.cardRanks([]), []);
 });
+test('colour combinations use the names players know', () => {
+  assert.deepEqual([['R', 'W', 'B'], ['W', 'R'], ['U'], [], ['G', 'R', 'B', 'U', 'W'], ['W', 'U', 'B', 'R']].map(C.colourName), ['Mardu', 'Boros', 'Mono-blue', 'No colours', 'Five-colour', 'White-blue-black-red']);
+});

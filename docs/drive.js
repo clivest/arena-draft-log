@@ -2,7 +2,7 @@
 // The drive.file permission only reaches files this app created, never the rest of the Drive.
 {
   const C = globalThis.Core, ID = globalThis.CONFIG?.googleClientId || '';
-  const SCOPE = 'https://www.googleapis.com/auth/drive.file', NAME = 'Arena draft log.json', API = 'https://www.googleapis.com/';
+  const SCOPE = 'https://www.googleapis.com/auth/drive.file', NAME = 'Magpick draft log.json', API = 'https://www.googleapis.com/';
   const STATE = 'adl-oauth', TOKEN = 'adl-token';
   const fail = code => { throw { code }; };
   const back = () => location.origin + location.pathname.replace(/index\.html$/, '');

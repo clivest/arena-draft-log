@@ -1,7 +1,7 @@
 {
   const C = globalThis.Core, $ = id => document.getElementById(id);
   const inClaude = !!(window.claude && window.claude.use);
-  const PIPS = { W: '#f7efc9', U: '#8ec9ee', B: '#b3a6ad', R: '#f0957a', G: '#8fcf9c' };
+  const BLOCK = { W: ['White', '#ffffff', '#15171c'], U: ['Blue', '#2f7fc4', '#ffffff'], B: ['Black', '#2b2f36', '#ffffff'], R: ['Red', '#c23b2b', '#ffffff'], G: ['Green', '#2f7d4a', '#ffffff'] };
   let drafts = [], store = null, by = 'colour', setIs = '', allCards = false, openId = null, editing = null, reading = null, names = [], sets = C.SETS, sample = null, busy = false;
 
   const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
@@ -44,7 +44,7 @@
 
   // ---- home
   function pips(d) {
-    const [W, L] = C.ENDS[d.format] || [d.wins, d.losses], p = el('div', { className: 'pips' });
+    const [W, L] = C.ENDS[d.format] || [d.wins, d.losses], p = el('div', { className: C.ENDS[d.format] && d.wins >= W ? 'pips won' : 'pips' });
     p.setAttribute('aria-hidden', 'true');
     for (let i = 0; i < Math.max(W, d.wins); i++) p.append(el('i', { className: i < d.wins ? 'w' : '' }));
     p.append(el('i', { className: 'gap' }));
@@ -99,8 +99,8 @@
   function list() {
     const s = C.summary(drafts);
     $('rate').replaceChildren(s.rate == null ? '–' : String(s.rate), s.rate == null ? '' : el('small', { textContent: '%' }));
-    $('wl').textContent = `${s.wins}–${s.losses}`;
-    $('count').textContent = s.drafts ? `${s.drafts} ${s.drafts === 1 ? 'draft' : 'drafts'}` : 'No drafts yet';
+    $('rate').classList.toggle('full', s.rate === 100); $('wl').textContent = s.drafts ? `${s.wins}–${s.losses}` : '';
+    $('count').textContent = s.drafts ? `in ${s.drafts} ${s.drafts === 1 ? 'draft' : 'drafts'}` : 'No drafts yet';
     $('stats').hidden = $('listHead').hidden = !s.drafts; $('empty').hidden = !!s.drafts || !store;
     stats();
     $('list').replaceChildren(...[...drafts].sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.created - a.created).map(run));
@@ -110,7 +110,7 @@
 
   // ---- form
   $('f-format').append(...C.FORMATS.map(f => el('option', { textContent: f })));
-  $('cols').append(...C.COLOURS.map((c, i) => { const l = el('label', {}, el('input', { type: 'checkbox', id: 'c-' + c }), c); l.style.setProperty('--c', PIPS[c]); l.firstChild.setAttribute('aria-label', ['White', 'Blue', 'Black', 'Red', 'Green'][i]); return l; }));
+  $('cols').append(...C.COLOURS.map(c => { const l = el('label', {}, el('input', { type: 'checkbox', id: 'c-' + c }), BLOCK[c][0]); l.style.setProperty('--c', BLOCK[c][1]); l.style.setProperty('--t', BLOCK[c][2]); return l; }));
   const F = k => $('f-' + k);
   const values = () => ({ set: F('set').value.trim(), format: F('format').value, date: F('date').value, wins: +F('wins').value, losses: +F('losses').value, finished: F('finished').checked, colours: C.COLOURS.filter(c => $('c-' + c).checked), deckText: F('deck').value, notes: F('notes').value });
   function fill(v) {
@@ -176,14 +176,14 @@
   async function copy(text, done) { try { await navigator.clipboard.writeText(text); toast(done); } catch { toast('Copying was blocked here.'); } }
   $('copyCsv').onclick = () => copy(C.csv(drafts), 'Copied. Paste it into a spreadsheet.');
   $('backup').onclick = async () => {
-    const data = JSON.stringify({ app: 'arena-draft-log', version: 1, drafts }, null, 2), filename = `draft-log-${C.today()}.json`;
+    const data = JSON.stringify({ app: 'arena-draft-log', version: 1, drafts }, null, 2), filename = `magpick-${C.today()}.json`;
     if (inClaude) { const d = await window.claude.use('downloads'); if (!d) return copy(data, 'Backup copied'); try { await d.save({ filename, data }); } catch {} return; }
     const url = URL.createObjectURL(new Blob([data], { type: 'application/json' })); el('a', { href: url, download: filename }).click(); setTimeout(() => URL.revokeObjectURL(url), 6e4);
   };
   $('restore').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f || !store) return;
     try { const j = JSON.parse(await f.text()); if (j.app !== 'arena-draft-log' || !Array.isArray(j.drafts)) throw 0; for (const d of j.drafts) await store.put(C.clean(d)); toast(`${j.drafts.length} drafts restored`); }
-    catch { toast('That file is not a draft log backup.'); }
+    catch { toast('That file is not a Magpick backup.'); }
   };
 
   // ---- Google Drive: drafts are always saved here first, then synced when Google allows it
@@ -194,7 +194,7 @@
     refused: 'Google Drive refused the change. Check that your Drive is not full, and that the Google Drive API is turned on.',
     badfile: 'The draft log file in your Drive could not be read, so it was left alone. In Google Drive, restore an earlier version of it, or move it to the bin to start a new one.',
     declined: 'Google Drive was not connected.', noscope: 'To save to Drive, leave the Google Drive box ticked on the Google page.', mismatch: 'That sign-in had expired. Please try again.',
-    elsewhere: 'Google sent you back to a different browser from the one you started in. Open the draft log in Safari and connect from there.',
+    elsewhere: 'Google sent you back to a different browser from the one you started in. Open Magpick in Safari and connect from there.',
   };
   function setLink(x) { link = x; if (x) localStorage.setItem(DK, JSON.stringify(x)); else localStorage.removeItem(DK); drawDrive(); }
   function drawDrive() {

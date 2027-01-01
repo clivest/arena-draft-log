@@ -1,4 +1,6 @@
-# Arena draft log
+<img src="docs/logo.svg" width="120" alt="A magpie holding a yellow card">
+
+# Magpick
 
 Log your Magic: The Gathering Arena drafts from your phone. Add a screenshot of your deck and one of the event page, check what was read, and save. You get your win rate by colour, deck, set and format, and a ranking of the cards you play.
 
@@ -31,7 +33,7 @@ If the page is published as a Claude artifact instead, Claude reads the screensh
 
 ## Google Drive
 
-Drafts are always saved on the phone first, then synced to one file in your Drive, `Arena draft log.json`. The app asks for Google's `drive.file` permission, which covers only files it created. There's no server, so Google's sign-in lasts about an hour; after that, tap **Sync now** to send new changes.
+Drafts are always saved on the phone first, then synced to one file in your Drive, `Magpick draft log.json`. The app asks for Google's `drive.file` permission, which covers only files it created. There's no server, so Google's sign-in lasts about an hour; after that, tap **Sync now** to send new changes.
 
 The option is hidden until `docs/config.js` has a Google client ID. To make one for your own copy:
 
@@ -67,4 +69,6 @@ Every push and pull request runs all the tests. When they pass on `main`, the `d
 
 ## Notices
 
-This is unofficial Fan Content permitted under the Wizards of the Coast Fan Content Policy. Not approved or endorsed by Wizards. Not connected to 17Lands. The screenshots in `test/fixtures` show Magic: The Gathering Arena, and the game and its art belong to Wizards of the Coast. The files in `docs/vendor` are from Tesseract.js and Tesseract, under the Apache 2.0 licence.
+Magpick is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
+
+Not connected to 17Lands. The Magpick name, logo and look are original to this project. The screenshots in `test/fixtures` show Magic: The Gathering Arena, and the game and its art belong to Wizards of the Coast. The files in `docs/vendor` are from Tesseract.js and Tesseract, under the Apache 2.0 licence.
