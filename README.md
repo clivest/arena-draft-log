@@ -1,4 +1,4 @@
-<img src="src/logo.svg" width="120" alt="A magpie holding a yellow card">
+<img src="public/logo.svg" width="120" alt="A magpie holding a yellow card">
 
 # Magpick
 
@@ -10,7 +10,7 @@ It exists because Arena on phones has no Detailed Logs option, so log-based trac
 
 ## Use it
 
-The app is a static page with no server. Its source is in `src`, and `npm run build` puts the finished site in `dist`. To host your own copy on GitHub Pages, open **Settings > Pages** and set **Source** to **GitHub Actions**. On an iPhone, open the page in Safari and use **Share > Add to Home Screen**.
+The app is a static page with no server. `npm run build` puts the finished site in `dist`. To host your own copy on GitHub Pages, open **Settings > Pages** and set **Source** to **GitHub Actions**. On an iPhone, open the page in Safari and use **Share > Add to Home Screen**.
 
 Take screenshots with the phone sideways and don't crop them. Always check the form before saving.
 
@@ -38,12 +38,12 @@ Take screenshots with the phone sideways and don't crop them. Always check the f
 
 Drafts are always saved on the phone first, then synced to one file in your Drive, `Magpick draft log.json`. The app asks for Google's `drive.file` permission, which covers only files it created. There's no server, so Google's sign-in lasts about an hour; after that, tap **Sync now** to send new changes.
 
-The option is hidden until `src/app/config.js` has a Google client ID. To make one for your own copy:
+The option is hidden until `src/config.js` has a Google client ID. To make one for your own copy:
 
 1. In the [Google Cloud console](https://console.cloud.google.com), create a project and turn on the **Google Drive API**.
-2. Under **Google Auth Platform**, fill in the app name and email, choose **External**, and publish the app so that it's **In production**. The privacy page is `src/privacy.html`.
+2. Under **Google Auth Platform**, fill in the app name and email, choose **External**, and publish the app so that it's **In production**. The privacy page is `public/privacy.html`.
 3. Under **Clients**, create a **Web application** client. Add your site as an authorised JavaScript origin, such as `https://you.github.io`, and the full address of the app as an authorised redirect URI, such as `https://you.github.io/magpick/`, including the last slash.
-4. Put the client ID in `src/app/config.js`. It isn't secret. You don't need the client secret, so don't put it anywhere in this repo.
+4. Put the client ID in `src/config.js`. It isn't secret. You don't need the client secret, so don't put it anywhere in this repo.
 
 ## Limits
 
@@ -53,16 +53,19 @@ The option is hidden until `src/app/config.js` has a Google client ID. To make o
 
 ## The code
 
-There's no framework and no bundler. The browser loads the files in `src/app` as they are.
+There's no framework and no bundler. The browser loads the files in `src` as they are.
 
 | Where | What |
 |---|---|
-| `core/` | Calculations on drafts, decks and win rates. No page, no network. |
-| `reader/` | Turns screenshots into a record and a deck. |
-| `ui/` | One file for each part of the screen. |
-| `store.js`, `google-drive.js`, `scryfall.js` | Saving, syncing, and card names. |
-| `state.js` | What the screens share. They redraw when it changes. |
-| `main.js` | Starts everything. |
+| `public/` | Icons, the logo, the privacy page and the manifest. Copied to the site unchanged. |
+| `src/index.html`, `src/style.css` | The page. |
+| `src/main.js` | Starts everything. |
+| `src/state.js` | What the screens share. They redraw when it changes. |
+| `src/core/` | Calculations on drafts, decks and win rates. No page, no network. |
+| `src/reader/` | Turns screenshots into a record and a deck. |
+| `src/services/` | Saving, syncing with Google Drive, and card names from Scryfall. |
+| `src/ui/` | One file for each part of the screen. |
+| `scripts/build.mjs` | Puts the finished site in `dist`. |
 
 ## Tests
 
@@ -76,7 +79,7 @@ npm run build     # puts the finished site in dist
 pytest            # the built site, in a phone-sized Chrome
 ```
 
-`npm run fix` and `ruff format .` tidy the style. Build again after changing anything in `src`, because the browser tests open `dist`.
+`npm run fix` and `ruff format .` tidy the style. Build again after changing anything in `src` or `public`, because the browser tests open `dist`.
 
 The browser tests read the two real screenshots in `test/fixtures` and compare every field and card with `expected.json`. To try your own, put `deck.png`, `event.png` and `expected.json` in a folder and run `FIXTURES=that-folder pytest test/browser/test_screenshots.py`. Google is replaced by a stand-in, so nothing leaves your computer.
 

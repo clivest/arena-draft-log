@@ -1,6 +1,6 @@
-import { toDraft } from './core/draft.js';
-import { draftsToRestore } from './core/log.js';
-import { update } from './state.js';
+import { toDraft } from '../core/draft.js';
+import { draftsToRestore } from '../core/log.js';
+import { update } from '../state.js';
 
 // The log is kept in this browser. Google Drive, if it is connected, holds a copy.
 

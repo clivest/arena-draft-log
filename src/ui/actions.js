@@ -1,7 +1,7 @@
 // Changes to saved drafts, with a message if they work or fail.
 import { isOver } from '../core/formats.js';
+import { deleteDraft, saveDraft } from '../services/store.js';
 import { state } from '../state.js';
-import { deleteDraft, saveDraft } from '../store.js';
 import { showToast } from './toast.js';
 import { record } from './words.js';
 

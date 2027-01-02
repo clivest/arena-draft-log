@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { combinationName } from '../../src/app/core/colours.js';
-import { toDraft } from '../../src/app/core/draft.js';
-import { isOver } from '../../src/app/core/formats.js';
-import { groupDrafts, rankCards, summarise, trackProgress } from '../../src/app/core/statistics.js';
+import { combinationName } from '../../src/core/colours.js';
+import { toDraft } from '../../src/core/draft.js';
+import { isOver } from '../../src/core/formats.js';
+import { groupDrafts, rankCards, summarise, trackProgress } from '../../src/core/statistics.js';
 
 /** draft('4-1', { colours: ['W'], cards: ['Shock'] }) */
 function draft(result, { cards = [], ...rest } = {}) {

@@ -1,6 +1,6 @@
 // Real card and set names, used to correct small misreadings.
 // Without them (offline, say) the app keeps the names as they were read.
-import { update } from './state.js';
+import { update } from '../state.js';
 
 const API = 'https://api.scryfall.com';
 const KEEP_FOR = 7 * 24 * 60 * 60 * 1000;

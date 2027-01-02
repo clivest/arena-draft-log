@@ -1,14 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  deckColours,
-  deckSize,
-  deckToText,
-  mergeDecks,
-  parseDeck,
-} from '../../src/app/core/deck.js';
-import { parseEventTitle } from '../../src/app/core/event.js';
-import { nearestName } from '../../src/app/core/names.js';
+import { deckColours, deckSize, deckToText, mergeDecks, parseDeck } from '../../src/core/deck.js';
+import { parseEventTitle } from '../../src/core/event.js';
+import { nearestName } from '../../src/core/names.js';
 
 const namesIn = (text) => parseDeck(text).map((card) => card.name);
 

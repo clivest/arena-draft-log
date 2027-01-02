@@ -1,7 +1,14 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "files": {
-    "includes": ["src/app/**", "scripts/**", "test/unit/**", "*.json", "!package-lock.json"]
+    "includes": [
+      "src/**",
+      "!src/index.html",
+      "scripts/**",
+      "test/unit/**",
+      "*.json",
+      "!package-lock.json"
+    ]
   },
   "formatter": {
     "indentStyle": "space",

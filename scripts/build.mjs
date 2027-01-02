@@ -1,7 +1,8 @@
-// Puts the whole site in dist: the app from src, plus the screenshot reader from npm.
+// Puts the whole site in dist: the files in public as they are, the app from src,
+// and the screenshot reader from npm.
 // Everything is served from our own address, so the page can refuse scripts from anywhere else.
 import { createHash } from 'node:crypto';
-import { cpSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,33 +26,31 @@ const VENDOR_FILES = {
 };
 
 rmSync(dist, { recursive: true, force: true });
-cpSync(join(root, 'src'), dist, { recursive: true });
+cpSync(join(root, 'public'), dist, { recursive: true });
 for (const [from, to] of Object.entries(VENDOR_FILES)) {
   cpSync(join(root, 'node_modules', from), join(dist, 'vendor', to));
 }
-versionApp();
+buildApp();
 console.log('Built dist');
 
 /**
  * Browsers keep files for a few minutes, so a new version could mix with parts of the old one.
- * Naming the app's folder after its contents keeps the versions apart.
+ * Putting the app in a folder named after its contents keeps the versions apart.
  */
-function versionApp() {
-  const app = join(dist, 'app');
+function buildApp() {
+  const source = join(root, 'src');
+  const page = join(source, 'index.html');
+  const folder = `app-${hashOf(source)}`;
+  cpSync(source, join(dist, folder), { recursive: true, filter: (path) => path !== page });
+  const html = readFileSync(page, 'utf8').replace(/"(main\.js|style\.css)"/g, `"${folder}/$1"`);
+  writeFileSync(join(dist, 'index.html'), html);
+}
+
+function hashOf(folder) {
   const hash = createHash('sha256');
-  for (const file of readdirSync(app, { recursive: true, withFileTypes: true }).sort(byPath)) {
-    if (file.isFile()) hash.update(readFileSync(pathOf(file)));
-  }
-  const name = `app-${hash.digest('hex').slice(0, 10)}`;
-  renameSync(app, join(dist, name));
-  const page = join(dist, 'index.html');
-  writeFileSync(page, readFileSync(page, 'utf8').replaceAll('"app/', `"${name}/`));
-}
-
-function pathOf(file) {
-  return join(file.parentPath, file.name);
-}
-
-function byPath(a, b) {
-  return pathOf(a) < pathOf(b) ? -1 : 1;
+  const files = readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name));
+  for (const file of files.sort()) hash.update(readFileSync(file));
+  return hash.digest('hex').slice(0, 10);
 }

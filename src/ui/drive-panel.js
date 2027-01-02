@@ -1,8 +1,8 @@
 // Drafts are always saved on the phone first, then synced when Google allows it.
 import { isSameLog, mergeLogs } from '../core/log.js';
-import * as drive from '../google-drive.js';
-import { readSavedJson } from '../saved-json.js';
-import { readLog, replaceLog, whenEdited } from '../store.js';
+import * as drive from '../services/google-drive.js';
+import { readSavedJson } from '../services/saved-json.js';
+import { readLog, replaceLog, whenEdited } from '../services/store.js';
 import { byId, setText } from './dom.js';
 import { showToast } from './toast.js';
 import { dateAndTime } from './words.js';

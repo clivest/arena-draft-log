@@ -3,7 +3,7 @@ import { deckColours, deckSize } from '../core/deck.js';
 import { isOver } from '../core/formats.js';
 import { matchingDrafts } from '../core/matching.js';
 import { NotAScreenshotError, readScreenshots } from '../reader/read-screenshots.js';
-import { getCardNames } from '../scryfall.js';
+import { getCardNames } from '../services/scryfall.js';
 import { state } from '../state.js';
 import { button, byId, element, setText } from './dom.js';
 import { fillForm, isEditing, isFormOpen, lockForm, openForm, readForm } from './form.js';

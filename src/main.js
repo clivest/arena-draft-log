@@ -1,7 +1,7 @@
-import { isAvailable as canUseDrive } from './google-drive.js';
-import { startLoadingNames } from './scryfall.js';
+import { isAvailable as canUseDrive } from './services/google-drive.js';
+import { startLoadingNames } from './services/scryfall.js';
+import { openStore } from './services/store.js';
 import { update } from './state.js';
-import { openStore } from './store.js';
 import { setUpBackup } from './ui/backup.js';
 import { byId, setText } from './ui/dom.js';
 import { setUpDrive } from './ui/drive-panel.js';

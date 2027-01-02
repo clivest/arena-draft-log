@@ -21,7 +21,7 @@ SIMILAR_CARDS = [
     "Rally the Ranks",
 ]
 SETS = ["Khans of Tarkir", "Dragons of Tarkir", "Tarkir: Dragonstorm"]
-ICON = Path(__file__).parents[2] / "src" / "icon.png"
+ICON = Path(__file__).parents[2] / "public" / "icon.png"
 
 
 @pytest.fixture

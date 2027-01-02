@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { toDraft } from '../../src/app/core/draft.js';
+import { toDraft } from '../../src/core/draft.js';
 import {
   draftsToCsv,
   draftsToRestore,
@@ -8,8 +8,8 @@ import {
   logFromJson,
   logToJson,
   mergeLogs,
-} from '../../src/app/core/log.js';
-import { matchingDrafts } from '../../src/app/core/matching.js';
+} from '../../src/core/log.js';
+import { matchingDrafts } from '../../src/core/matching.js';
 
 const draft = (id, updated, wins) => ({ id, updated, wins, date: '2027-01-01', created: 1 });
 const idsAndWins = (drafts) => drafts.map(({ id, wins }) => [id, wins]);

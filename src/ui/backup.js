@@ -1,7 +1,7 @@
 import { isoDate } from '../core/draft.js';
 import { draftsToCsv, logFromJson, logToJson } from '../core/log.js';
+import { readLog, restoreDrafts } from '../services/store.js';
 import { state } from '../state.js';
-import { readLog, restoreDrafts } from '../store.js';
 import { copyText } from './actions.js';
 import { byId, element } from './dom.js';
 import { showToast } from './toast.js';

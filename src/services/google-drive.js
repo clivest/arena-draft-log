@@ -1,7 +1,7 @@
 // Keeps the draft log in one file in the user's own Google Drive. There is no server in between.
 // The drive.file permission only reaches files this app created, never the rest of the Drive.
-import { googleClientId } from './config.js';
-import { isSameLog, logFromJson, logToJson, mergeLogs } from './core/log.js';
+import { googleClientId } from '../config.js';
+import { isSameLog, logFromJson, logToJson, mergeLogs } from '../core/log.js';
 import { readSavedJson } from './saved-json.js';
 
 const API = 'https://www.googleapis.com';
