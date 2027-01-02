@@ -2,13 +2,19 @@
   "name": "magpick",
   "private": true,
   "license": "MIT",
+  "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test test/core.test.mjs"
+    "check": "biome ci",
+    "fix": "biome check --write",
+    "test": "node --test test/unit/*.test.js"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "1.0.0",
     "tesseract.js": "7.0.0",
     "tesseract.js-core": "7.0.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12"
   }
 }

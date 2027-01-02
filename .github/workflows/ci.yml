@@ -30,22 +30,22 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - name: Build the site
+      - name: Install the tools
         run: |
           npm ci
-          npm run build
-      - name: Logic tests
-        run: node --test test/core.test.mjs
-      - name: Install the browser driver
-        run: |
           pip install -r test/requirements.txt
           google-chrome --version || python -m playwright install --with-deps chrome
-      - name: Read the real screenshots at phone size
-        run: python test/screens.py
-      - name: Sync with a stand-in for Google Drive
-        run: python test/drive.py
-      - name: Old backups, impatient taps and damaged data
-        run: python test/trouble.py
+      - name: Check the code's style and look for mistakes
+        run: |
+          npm run check
+          ruff check .
+          ruff format --check .
+      - name: Test the calculations
+        run: npm test
+      - name: Build the site
+        run: npm run build
+      - name: Test the site in a phone-sized browser
+        run: pytest
       - name: Keep pictures of the app
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

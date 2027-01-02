@@ -1,4 +1,4 @@
-<img src="docs/logo.svg" width="120" alt="A magpie holding a yellow card">
+<img src="src/logo.svg" width="120" alt="A magpie holding a yellow card">
 
 # Magpick
 
@@ -10,7 +10,7 @@ It exists because Arena on phones has no Detailed Logs option, so log-based trac
 
 ## Use it
 
-The app is a static page with no server. Its source is in `docs`, and `npm run build` puts the finished site in `dist`. To host your own copy on GitHub Pages, open **Settings > Pages** and set **Source** to **GitHub Actions**. On an iPhone, open the page in Safari and use **Share > Add to Home Screen**.
+The app is a static page with no server. Its source is in `src`, and `npm run build` puts the finished site in `dist`. To host your own copy on GitHub Pages, open **Settings > Pages** and set **Source** to **GitHub Actions**. On an iPhone, open the page in Safari and use **Share > Add to Home Screen**.
 
 Take screenshots with the phone sideways and don't crop them. Always check the form before saving.
 
@@ -24,7 +24,7 @@ Take screenshots with the phone sideways and don't crop them. Always check the f
 - Ranks the cards in your decks by how those decks did. It can't see games, so it doesn't know whether you drew a card. Cards with few games are pulled towards your average.
 - Lets you add wins and losses to a draft in progress.
 - Copies a deck in Arena's import format, or the whole log as a spreadsheet.
-- Saves and restores backups as JSON.
+- Saves and restores backups as JSON. Restoring never replaces a draft you've changed since.
 - Optionally keeps the log in your own Google Drive, and merges changes from more than one phone.
 
 ## Your data
@@ -34,18 +34,16 @@ Take screenshots with the phone sideways and don't crop them. Always check the f
 - The page downloads card and set names from [Scryfall](https://scryfall.com/docs/api) to fix misread names, and its typeface from Google Fonts. It works without either.
 - Google Drive is only used if you connect it. Your browser talks to Google directly.
 
-If the page is published as a Claude artifact instead, Claude reads the screenshots and the drafts are saved with the artifact.
-
 ## Google Drive
 
 Drafts are always saved on the phone first, then synced to one file in your Drive, `Magpick draft log.json`. The app asks for Google's `drive.file` permission, which covers only files it created. There's no server, so Google's sign-in lasts about an hour; after that, tap **Sync now** to send new changes.
 
-The option is hidden until `docs/config.js` has a Google client ID. To make one for your own copy:
+The option is hidden until `src/app/config.js` has a Google client ID. To make one for your own copy:
 
 1. In the [Google Cloud console](https://console.cloud.google.com), create a project and turn on the **Google Drive API**.
-2. Under **Google Auth Platform**, fill in the app name and email, choose **External**, and publish the app so that it's **In production**. The privacy page is `docs/privacy.html`.
+2. Under **Google Auth Platform**, fill in the app name and email, choose **External**, and publish the app so that it's **In production**. The privacy page is `src/privacy.html`.
 3. Under **Clients**, create a **Web application** client. Add your site as an authorised JavaScript origin, such as `https://you.github.io`, and the full address of the app as an authorised redirect URI, such as `https://you.github.io/magpick/`, including the last slash.
-4. Put the client ID in `docs/config.js`. It isn't secret. You don't need the client secret, so don't put it anywhere in this repo.
+4. Put the client ID in `src/app/config.js`. It isn't secret. You don't need the client secret, so don't put it anywhere in this repo.
 
 ## Limits
 
@@ -53,24 +51,34 @@ The option is hidden until `docs/config.js` has a Google client ID. To make one 
 - If a deck needs scrolling, add a screenshot of each part.
 - It doesn't send anything to 17Lands, which doesn't accept results entered by hand.
 
+## The code
+
+There's no framework and no bundler. The browser loads the files in `src/app` as they are.
+
+| Where | What |
+|---|---|
+| `core/` | Calculations on drafts, decks and win rates. No page, no network. |
+| `reader/` | Turns screenshots into a record and a deck. |
+| `ui/` | One file for each part of the screen. |
+| `store.js`, `google-drive.js`, `scryfall.js` | Saving, syncing, and card names. |
+| `state.js` | What the screens share. They redraw when it changes. |
+| `main.js` | Starts everything. |
+
 ## Tests
 
 ```
 npm ci
-npm run build
-npm test
 pip install -r test/requirements.txt
-python3 test/screens.py
-python3 test/drive.py
+
+npm run check     # style and likely mistakes
+npm test          # the calculations
+npm run build     # puts the finished site in dist
+pytest            # the built site, in a phone-sized Chrome
 ```
 
-`npm run build` copies the app and the screenshot reader into `dist`, which is what the browser tests open. Run it again after changing anything in `docs`.
+`npm run fix` and `ruff format .` tidy the style. Build again after changing anything in `src`, because the browser tests open `dist`.
 
-`npm test` checks the logic. `screens.py` needs Chrome: it opens the app at phone size, reads the two real screenshots in `test/fixtures`, and compares every field and card with `expected.json`. It also checks saving, undo, backup and restore.
-
-`drive.py` checks Google Drive syncing against a stand-in for Google, including new phones, two phones at once, expired sign-ins and damaged files.
-
-To try your own screenshots, run `python3 test/screens.py deck.png event.png expected.json`.
+The browser tests read the two real screenshots in `test/fixtures` and compare every field and card with `expected.json`. To try your own, put `deck.png`, `event.png` and `expected.json` in a folder and run `FIXTURES=that-folder pytest test/browser/test_screenshots.py`. Google is replaced by a stand-in, so nothing leaves your computer.
 
 ## Deployment
 

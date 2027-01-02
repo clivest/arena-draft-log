@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://api.scryfall.com https://www.googleapis.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Magpick</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#8fdcd6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Magpick">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app/style.css">
+<script type="module" src="app/main.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;700;900&display=swap">
+</head>
+<body>
+<main id="home">
+<header class="top"><div class="wrap">
+  <h1><img src="logo.svg" alt="">Magpick</h1>
+  <div class="scene">
+    <div class="figs"><div class="num big" id="rate">–</div><p><span id="rateLabel">win rate</span><br><b id="wl"></b> <span id="count">No drafts yet</span></p></div>
+    <svg class="branch" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26 C100 12 240 34 400 12" stroke="#15171c" stroke-width="9" fill="none"/><path d="M58 20 C44 32 30 34 14 42" stroke="#15171c" stroke-width="6" stroke-linecap="round" fill="none"/></svg>
+    <img class="bird" src="logo.svg" alt="">
+  </div>
+  <button class="go" id="add">Add a draft</button>
+</div></header>
+<div class="wrap">
+  <p id="msg" role="status" hidden></p>
+  <section class="sec" id="stats" hidden>
+    <div class="head"><h2>Win rate</h2><label id="pickSet"><span class="vh">Set</span><select id="setPick"></select></label></div>
+    <div class="seg" id="by"><button data-by="colour" aria-pressed="true">Colour</button><button data-by="deck" aria-pressed="false">Deck</button><button data-by="cards" aria-pressed="false">Cards</button><button data-by="set" aria-pressed="false">Set</button><button data-by="format" aria-pressed="false">Format</button></div>
+    <p id="why" hidden></p>
+    <div id="bars"></div>
+    <button id="more" hidden></button>
+    <div id="prog" hidden>
+      <h2>Progress</h2>
+      <dl id="tiles"></dl>
+      <figure id="trend" hidden><figcaption id="trendCap"></figcaption><div id="plot" tabindex="0" role="group" aria-label="Win rate chart. Use the left and right arrow keys to read each draft."></div><p id="tip" role="status"></p></figure>
+    </div>
+  </section>
+  <section class="sec">
+    <div class="head" id="listHead" hidden><h2>Drafts</h2></div>
+    <div id="list"></div>
+    <div id="empty" hidden><h2>Log your first draft</h2><p>Take a screenshot of your deck and one of the event page that shows your wins and losses. Add them together and the form fills itself in.</p></div>
+  </section>
+  <section id="drive" hidden><h2>Google Drive</h2><p id="driveText" role="status"></p><div class="acts"><button id="driveGo"></button><button id="driveOff" class="text">Disconnect</button></div></section>
+  <div class="tools"><button id="copyCsv">Copy as spreadsheet</button><button id="backup">Save backup</button><label class="file quiet">Restore backup<input type="file" id="restore" accept="application/json,.json" hidden></label></div>
+  <footer><p id="where"></p><p>Magpick is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.</p><p>Not connected to 17Lands. <a href="privacy.html">Privacy</a></p></footer>
+</div>
+</main>
+<main id="edit" hidden>
+  <div class="bar2"><div class="wrap"><button id="cancel" type="button">Cancel</button><h2 id="formTitle">Add a draft</h2><span class="balance"></span></div></div>
+  <div class="wrap">
+    <section class="shots" id="shots">
+      <p id="shotsText">Choose your deck screenshot, your event page screenshot, or both.</p>
+      <label class="file"><span id="pickText">Choose screenshots</span><input class="sr" type="file" id="pick" accept="image/*" multiple></label>
+      <button type="button" id="paste" hidden>Paste a copied screenshot</button>
+      <p id="read" role="status" hidden></p>
+      <div id="which" hidden></div>
+    </section>
+    <form id="form" autocomplete="off">
+      <label class="full">Set<input id="f-set" list="sets" maxlength="80"></label><datalist id="sets"></datalist>
+      <label>Format<select id="f-format"></select></label>
+      <label>Date<input id="f-date" type="date"></label>
+      <div><label for="f-wins">Wins</label><div class="step"><button type="button" data-step="wins,-1" aria-label="One win fewer">−</button><input id="f-wins" type="number" inputmode="numeric" min="0" max="99" value="0"><button type="button" data-step="wins,1" aria-label="One win more">+</button></div></div>
+      <div><label for="f-losses">Losses</label><div class="step"><button type="button" data-step="losses,-1" aria-label="One loss fewer">−</button><input id="f-losses" type="number" inputmode="numeric" min="0" max="99" value="0"><button type="button" data-step="losses,1" aria-label="One loss more">+</button></div></div>
+      <label class="full tick"><input type="checkbox" id="f-finished">This draft is finished</label>
+      <fieldset class="full"><legend>Colours</legend><div class="cols" id="cols"></div></fieldset>
+      <label class="full"><span id="size"></span>Deck, one card per line<textarea id="f-deck" rows="9" placeholder="2 Descendant of Storms" spellcheck="false"></textarea></label>
+      <label class="full">Notes<textarea id="f-notes" rows="3" maxlength="2000"></textarea></label>
+    </form>
+  </div>
+  <div class="save"><div class="wrap"><button class="go" type="submit" form="form" id="saveBtn">Save draft</button></div></div>
+</main>
+<div id="toast" role="status" hidden><span></span><button type="button"></button></div>
+
+</body>
+</html>
