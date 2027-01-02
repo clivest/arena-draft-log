@@ -22,6 +22,15 @@ test('decks: parse, count, merge overlapping screenshots, find colours', () => {
   assert.equal(C.deckSize(C.mergeDecks(d, [{ n: 8, name: 'Plains' }, { n: 1, name: 'Shock Brigade' }])), 13);
   assert.deepEqual(C.coloursOf(d), ['W', 'B']);
 });
+test('an Arena export leaves out the sideboard, companion and deck name', () => {
+  const names = text => C.parseDeck(text).map(c => c.name);
+  assert.deepEqual(names('About\nName My Draft\n\nCompanion\n1 Lurrus of the Dream-Den (IKO) 226\n\nDeck\n2 Shock (TDM) 1\n17 Mountain (TDM) 2\n\nSideboard\n1 Opt (TDM) 3'), ['Shock', 'Mountain']);
+  assert.deepEqual(names('Commander\n1 Zurgo Stormrender\n\nDeck\n1 Shock\n\nSideboard\n1 Opt'), ['Zurgo Stormrender', 'Shock']);
+});
+test('restoring a backup brings back lost drafts and leaves newer ones alone', () => {
+  const d = (id, updated, wins) => ({ id, updated, wins, created: 1 }), now = [d('changed', 50, 6), d('stale', 10, 1)].map(C.clean);
+  assert.deepEqual(C.toRestore(now, [d('changed', 20, 2), d('stale', 20, 3), d('lost', 5, 4)]).map(x => [x.id, x.wins]), [['stale', 3], ['lost', 4]]);
+});
 test('runs end at seven wins or three losses', () => {
   assert.equal(C.isOver('Quick Draft', 4, 1), false); assert.equal(C.isOver('Quick Draft', 7, 2), true);
   assert.equal(C.isOver('Premier Draft', 0, 3), true); assert.equal(C.isOver('Other', 9, 9), false);

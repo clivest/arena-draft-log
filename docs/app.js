@@ -15,8 +15,13 @@
 
   // ---- storage: this browser on a normal page, the artifact's database inside Claude
   const KEY = 'arena-draft-log-v1', GONE = KEY + '-deleted';
+  const DAMAGED = 'The drafts saved on this phone were damaged and could not be opened. To get them back, use Google Drive or a saved backup below.';
   function localStore(onChange) {
-    const get = (k, none) => JSON.parse(localStorage.getItem(k) || none);
+    const get = (k, none) => { const v = JSON.parse(localStorage.getItem(k) || none); if (!v || Array.isArray(v) !== (none === '[]')) throw new Error('damaged'); return v; };
+    // Saved data that cannot be read is moved aside, not thrown away, so the app still works.
+    for (const [k, none] of [[KEY, '[]'], [GONE, '{}']]) {
+      try { get(k, none); } catch { localStorage.setItem(k + '-damaged', localStorage.getItem(k)); localStorage.removeItem(k); if (k === KEY) show('msg', DAMAGED); }
+    }
     const log = () => ({ drafts: get(KEY, '[]').map(C.clean), deleted: get(GONE, '{}') });
     const write = l => { localStorage.setItem(KEY, JSON.stringify(l.drafts)); localStorage.setItem(GONE, JSON.stringify(l.deleted)); onChange(l.drafts); };
     addEventListener('storage', e => { if (e.key === KEY) onChange(log().drafts); });
@@ -24,6 +29,7 @@
     if (get(KEY, '[]').some(d => !d || !d.id)) write(log()); else onChange(log().drafts);
     return {
       log, write,
+      restore: async backup => { const l = log(), t = Date.now(), back = C.toRestore(l.drafts, backup), ids = new Set(back.map(d => d.id)); for (const id of ids) delete l.deleted[id]; write({ drafts: [...l.drafts.filter(d => !ids.has(d.id)), ...back.map(d => ({ ...d, updated: Math.max(t, d.updated) }))], deleted: l.deleted }); changed(); return back.length; },
       put: async d => { const l = log(), old = l.drafts.find(x => x.id === d.id), t = Math.max(Date.now(), (l.deleted[d.id] || 0) + 1, (old ? old.updated : 0) + 1); delete l.deleted[d.id]; write({ drafts: [...l.drafts.filter(x => x.id !== d.id), { ...d, updated: t }], deleted: l.deleted }); changed(); },
       remove: async id => { const l = log(), old = l.drafts.find(x => x.id === id); l.deleted[id] = Math.max(Date.now(), old ? old.updated : 0); write({ drafts: l.drafts.filter(x => x.id !== id), deleted: l.deleted }); changed(); },
     };
@@ -164,10 +170,14 @@
     fill(d ? { ...d, deckText: C.deckText(d.deck) } : { set: '', format: 'Quick Draft', date: C.today(), wins: 0, losses: 0, notes: '', finished: false, colours: [], deckText: '' });
     show('read'); $('pick').value = ''; $('home').hidden = true; $('edit').hidden = false; $('toast').hidden = true; scrollTo(0, 0);
   }
-  function home() { reading?.abort(); reading = null; $('edit').hidden = true; $('home').hidden = false; scrollTo(0, 0); }
+  function readingNow(ctl) {
+    reading = ctl; $('pick').disabled = $('paste').disabled = $('saveBtn').disabled = !!ctl;
+    $('pickText').textContent = ctl ? 'Reading…' : 'Choose screenshots';
+  }
+  function home() { reading?.abort(); readingNow(null); $('edit').hidden = true; $('home').hidden = false; scrollTo(0, 0); }
   $('add').onclick = () => form(); $('cancel').onclick = home;
   $('form').onsubmit = async e => {
-    e.preventDefault(); if (busy) return;
+    e.preventDefault(); if (busy || reading) return;
     if (!store) return toast('Saving is not available here.');
     busy = true; $('saveBtn').disabled = true; const v = values();
     const d = C.clean({ ...(editing || {}), ...v, deck: C.parseDeck(v.deckText) });
@@ -180,8 +190,7 @@
   $('pick').onchange = () => { const files = [...$('pick').files]; $('pick').value = ''; read(files); };
   async function read(files) {
     if (!files.length) return; $('which').hidden = true;
-    reading?.abort(); const ctl = reading = new AbortController(), live = () => reading === ctl;
-    $('pickText').textContent = 'Reading…'; $('pick').disabled = $('paste').disabled = true;
+    reading?.abort(); const ctl = new AbortController(), live = () => reading === ctl; readingNow(ctl);
     try {
       const ctx = { step: t => live() && show('read', t + '…'), names, sets, sample, signal: ctl.signal };
       if (!inClaude) { ctx.step('Getting card names'); await cardNames; ctx.names = names; ctx.sets = sets; }
@@ -193,7 +202,7 @@
       fill(v); if (!editing && got.length) ask(r);
       show('read', got.length ? `Read ${got.join(' and ')}. Check it below, then save.` : 'Nothing could be read from that. Use a full screenshot of the deck or event page, or fill in the form by hand.');
     } catch (e) { if (live()) show('read', WHY[e && e.code] || 'Reading did not work this time. Try again, or fill in the form by hand.'); }
-    finally { if (live()) reading = null; $('pick').disabled = $('paste').disabled = false; $('pickText').textContent = 'Choose screenshots'; }
+    finally { if (live()) readingNow(null); }
   }
   // A later screenshot of a draft already in the log: offer to update that one, so it is not counted twice.
   function ask(r) {
@@ -245,8 +254,12 @@
   };
   $('restore').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f || !store) return;
-    try { const j = JSON.parse(await f.text()); if (j.app !== 'arena-draft-log' || !Array.isArray(j.drafts)) throw 0; for (const d of j.drafts) await store.put(C.clean(d)); toast(`${j.drafts.length} drafts restored`); }
-    catch { toast('That file is not a Magpick backup.'); }
+    let j; try { j = JSON.parse(await f.text()); if (j.app !== 'arena-draft-log' || !Array.isArray(j.drafts)) throw 0; j = j.drafts; }
+    catch { return toast('That file is not a Magpick backup.'); }
+    try {
+      let n = j.length; if (store.restore) n = await store.restore(j); else for (const d of j) await store.put(C.clean(d));
+      const kept = j.length - n; toast(`${many(n, 'draft')} restored${kept ? `. ${kept} already here and up to date` : ''}`);
+    } catch { toast('The backup could not be saved here. Please try again.'); }
   };
 
   // ---- Google Drive: drafts are always saved here first, then synced when Google allows it
@@ -309,7 +322,8 @@
     } else {
       $('where').textContent = useDrive ? 'Your screenshots never leave your phone. Drafts are saved in this browser, and in your Google Drive if you connect it. Without Drive, save a backup now and then, because browsers can clear saved data.'
         : 'Your drafts stay in this browser and your screenshots never leave your phone. Add this page to your Home Screen and save a backup now and then, because browsers can clear saved data.';
-      try { store = localStore(update); startDrive(); } catch { show('msg', 'This browser is blocking saved data, so drafts cannot be kept. Private browsing can cause this.'); }
+      try { store = localStore(update); } catch { show('msg', 'This browser is blocking saved data, so drafts cannot be kept. Private browsing can cause this.'); }
+      if (store) startDrive();
     }
     list();
   })();

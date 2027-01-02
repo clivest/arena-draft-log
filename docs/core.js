@@ -70,11 +70,14 @@
   }
 
   // "2 Descendant of Storms" per line, with or without the number, x, or Arena's "(TDM) 12" tail.
+  // Arena's export puts the sideboard and companion under their own headings. Only the deck that was played counts.
+  const HEADING = /^(about|commander|companion|deck|sideboard)$/i, PLAYED = ['commander', 'deck'];
   function parseDeck(text) {
-    const out = [];
+    const out = []; let section = 'deck';
     for (const line of (text || '').split('\n')) {
       const s = line.trim();
-      if (!s || /^(deck|sideboard|commander)$/i.test(s)) continue;
+      if (HEADING.test(s)) section = s.toLowerCase();
+      if (!s || HEADING.test(s) || !PLAYED.includes(section)) continue;
       const m = s.match(/^(?:(\d+)\s*x?\s+)?(.+?)(?:\s+\([A-Z0-9]{2,6}\)\s*\S*)?$/);
       if (m) out.push({ n: +(m[1] || 1), name: m[2] });
     }
@@ -179,6 +182,11 @@
     for (const d of drafts) delete gone[d.id];
     return { drafts, deleted: Object.fromEntries(Object.entries(gone).sort(([x], [y]) => x < y ? -1 : 1)) };
   }
+  // What restoring a backup should save. A draft changed since the backup was made is left as it is.
+  function toRestore(current, backup) {
+    const now = new Map(current.map(d => [d.id, d]));
+    return backup.map(clean).filter(d => !now.has(d.id) || d.updated > now.get(d.id).updated);
+  }
   const sameLog = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   function today(t = new Date()) { return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; }
   function csv(drafts) {
@@ -188,5 +196,5 @@
       ...drafts.map(d => [d.date, d.set, d.format, d.colours.join(''), d.wins, d.losses, d.finished ? 'yes' : 'no', d.deck.map(c => `${c.n} ${c.name}`).join('; '), d.notes])]
       .map(r => r.map(q).join(',')).join('\n');
   }
-  root.Core = { COLOURS, FORMATS, SETS, ENDS, colourName, sortColours, isOver, distance, nearest, parseEvent, parseDeck, deckText, deckSize, mergeDecks, coloursOf, rate, summary, groups, cardRanks, progress, alike, matches, clean, mergeLogs, sameLog, today, csv };
+  root.Core = { COLOURS, FORMATS, SETS, ENDS, colourName, sortColours, isOver, distance, nearest, parseEvent, parseDeck, deckText, deckSize, mergeDecks, coloursOf, rate, summary, groups, cardRanks, progress, alike, matches, clean, mergeLogs, toRestore, sameLog, today, csv };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

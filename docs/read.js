@@ -38,12 +38,13 @@
   const stretch = (v, lo, hi) => 255 * (v - lo) / Math.max(1, hi - lo);
   const invert = v => 255 - v;
 
-  async function ocr(canvas, mode, letters = '') {
-    const w = await worker();
+  // Each reading gets its own copy, so cancelling one stops it at the next piece of text.
+  const ocrUntil = signal => async (canvas, mode, letters = '') => {
+    const w = await worker(); signal.throwIfAborted();
     await w.setParameters({ tessedit_pageseg_mode: String(mode), tessedit_char_whitelist: letters });
     const d = (await w.recognize(canvas, {}, { blocks: true })).data; // words come nested, and only when asked for
     return { text: d.text, confidence: d.confidence, words: (d.blocks || []).flatMap(b => b.paragraphs).flatMap(p => p.lines).flatMap(l => l.words) };
-  }
+  };
 
   // Left edges of the card columns: bright runs about one card wide along the first row of name bars.
   function columns(img) {
@@ -68,7 +69,7 @@
     return raw.length > 3 && /^[A-Z]/.test(raw) && d.confidence >= (names.length ? 75 : 60) ? raw : '';
   }
 
-  async function readDeck(img, names, step) {
+  async function readDeck(ocr, img, names, step) {
     const cards = [], cols = columns(img);
     for (const [i, x] of cols.entries()) {
       step(`Reading column ${i + 1} of ${cols.length}`);
@@ -117,7 +118,7 @@
     return { zero, pitch, most: Math.round((at[at.length - 1].x - zero) / pitch) };
   }
 
-  async function readEvent(img, scale, sets) {
+  async function readEvent(ocr, img, scale, sets) {
     const W = img.width;
     const t = await ocr(piece(img, 440, 180, Math.min(1100, W - 1000), 78, 2, invert), 7);
     const ev = C.parseEvent(t.text, sets);
@@ -137,15 +138,15 @@
   }
 
   async function onDevice(files, ctx) {
-    let event = null, deck = [];
+    let event = null, deck = []; const ocr = ocrUntil(ctx.signal);
     for (const [i, f] of files.entries()) {
       const tag = files.length > 1 ? `Screenshot ${i + 1} of ${files.length}: ` : '';
       ctx.step(tag + 'getting the reader ready');
       const img = await bitmap(f); if (img.width < 1400) throw { code: 'portrait' };
       const row = await ocr(piece(img, 600, 1082, Math.min(1300, img.width - 1100), 48, 2, invert), 7);
       const scale = winScale(row.words);
-      if (scale) { ctx.step(tag + 'reading the record'); event = await readEvent(img, scale, ctx.sets); }
-      else deck = C.mergeDecks(deck, await readDeck(img, ctx.names, s => ctx.step(tag + s.toLowerCase())));
+      if (scale) { ctx.step(tag + 'reading the record'); event = await readEvent(ocr, img, scale, ctx.sets); }
+      else deck = C.mergeDecks(deck, await readDeck(ocr, img, ctx.names, s => ctx.step(tag + s.toLowerCase())));
     }
     return { event, deck };
   }
