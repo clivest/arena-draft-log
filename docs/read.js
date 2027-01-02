@@ -41,7 +41,8 @@
   async function ocr(canvas, mode, letters = '') {
     const w = await worker();
     await w.setParameters({ tessedit_pageseg_mode: String(mode), tessedit_char_whitelist: letters });
-    return (await w.recognize(canvas)).data;
+    const d = (await w.recognize(canvas, {}, { blocks: true })).data; // words come nested, and only when asked for
+    return { text: d.text, confidence: d.confidence, words: (d.blocks || []).flatMap(b => b.paragraphs).flatMap(p => p.lines).flatMap(l => l.words) };
   }
 
   // Left edges of the card columns: bright runs about one card wide along the first row of name bars.
@@ -62,7 +63,7 @@
     const text = d.text.trim();
     if (/^\W*(Legendary |Basic |Artifact |Token )*(Creature|Land|Instant|Sorcery|Enchantment|Planeswalker)\b\s*([-~—–]|$)/.test(text)) return null;
     const tidy = t => t.replace(/^[^A-Za-z]+|[^A-Za-z']+$/g, '');
-    const raw = tidy((d.words || []).filter(w => w.confidence > 55 && /[a-z]{2}|^[a-z]$/i.test(w.text)).map(w => w.text).join(' '));
+    const raw = tidy(d.words.filter(w => w.confidence > 55 && /[a-z]{2}|^[a-z]$/i.test(w.text)).map(w => w.text).join(' '));
     if (names.length) for (const t of [raw, tidy(text)]) { const hit = t.length > 3 && C.nearest(t, names); if (hit) return hit; }
     return raw.length > 3 && /^[A-Z]/.test(raw) && d.confidence >= (names.length ? 75 : 60) ? raw : '';
   }
@@ -142,7 +143,7 @@
       ctx.step(tag + 'getting the reader ready');
       const img = await bitmap(f); if (img.width < 1400) throw { code: 'portrait' };
       const row = await ocr(piece(img, 600, 1082, Math.min(1300, img.width - 1100), 48, 2, invert), 7);
-      const scale = winScale(row.words || []);
+      const scale = winScale(row.words);
       if (scale) { ctx.step(tag + 'reading the record'); event = await readEvent(img, scale, ctx.sets); }
       else deck = C.mergeDecks(deck, await readDeck(img, ctx.names, s => ctx.step(tag + s.toLowerCase())));
     }
